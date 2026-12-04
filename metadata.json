@@ -1,0 +1,6 @@
+{
+  "name": "Jurnal Ibadah & Keagamaan PKL — MAK Negeri Ende",
+  "description": "Aplikasi pencatatan Jurnal Kegiatan Ibadah & Keagamaan Peserta PKL MAK Negeri Ende dengan pembacaan waktu foto EXIF otomatis, kompresi gambar, dan pengiriman ke Google Apps Script.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
