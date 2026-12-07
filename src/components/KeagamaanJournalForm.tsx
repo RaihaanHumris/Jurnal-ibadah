@@ -30,8 +30,6 @@ import {
 } from '../utils/storageAndApi';
 import { PhotoDropzone } from './PhotoDropzone';
 
-const MAX_PHOTOS = 5;
-
 interface KeagamaanJournalFormProps {
   scriptUrl: string;
   onOpenSettings: () => void;
@@ -65,7 +63,6 @@ export function KeagamaanJournalForm({
 
   const [photos, setPhotos] = useState<KeagamaanPhotoItem[]>([]);
   const [isReadingExif, setIsReadingExif] = useState(false);
-  const [limitNotice, setLimitNotice] = useState<string | null>(null);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [progressLabel, setProgressLabel] = useState('');
@@ -94,24 +91,9 @@ export function KeagamaanJournalForm({
 
   const handleSelectFiles = async (incomingFiles: File[]) => {
     setFeedback(null);
-    setLimitNotice(null);
-
-    const remaining = MAX_PHOTOS - photos.length;
-    if (remaining <= 0) {
-      setLimitNotice(`Maksimal ${MAX_PHOTOS} foto sekaligus sudah terpenuhi.`);
-      return;
-    }
-
-    const accepted = incomingFiles.slice(0, remaining);
-    if (incomingFiles.length > remaining) {
-      const skipped = incomingFiles.length - remaining;
-      setLimitNotice(
-        `Maksimal ${MAX_PHOTOS} foto sekaligus. ${skipped} foto tambahan tidak dimasukkan.`
-      );
-    }
 
     const wasEmpty = photos.length === 0;
-    const newItems: KeagamaanPhotoItem[] = accepted.map((file, idx) => {
+    const newItems: KeagamaanPhotoItem[] = incomingFiles.map((file, idx) => {
       const previewUrl = URL.createObjectURL(file);
       previewUrlsRef.current.add(previewUrl);
       return {
@@ -139,7 +121,6 @@ export function KeagamaanJournalForm({
   };
 
   const handleRemovePhoto = (id: string) => {
-    setLimitNotice(null);
     setPhotos((prev) => {
       const target = prev.find((p) => p.id === id);
       if (target) revokeUrl(target.previewUrl);
@@ -149,6 +130,16 @@ export function KeagamaanJournalForm({
       }
       return next;
     });
+  };
+
+  const handleClearPhotos = () => {
+    setPhotos((prev) => {
+      prev.forEach((p) => revokeUrl(p.previewUrl));
+      return [];
+    });
+    if (!isManualTime) {
+      setTimeSourceNote('Waktu perangkat / manual');
+    }
   };
 
   const handleDateChange = (newIso: string) => {
@@ -169,7 +160,6 @@ export function KeagamaanJournalForm({
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     setFeedback(null);
-    setLimitNotice(null);
 
     if (!judulMateri.trim() && !catatan.trim() && photos.length === 0) {
       setFeedback({
@@ -427,47 +417,56 @@ export function KeagamaanJournalForm({
           </div>
         </div>
 
-        {/* Bagian 2: Foto Dokumentasi (hingga 5 foto) */}
+        {/* Bagian 2: Foto Dokumentasi (tanpa batas jumlah) */}
         <div className="border-t border-slate-200 pt-5 space-y-3">
           <PhotoDropzone
             currentCount={photos.length}
-            maxFiles={MAX_PHOTOS}
             onSelectFiles={handleSelectFiles}
             label="Foto Dokumentasi Kegiatan (Opsional)"
-            helperText="Lampirkan hingga 5 foto dokumentasi sekaligus. Tanggal dan jam terisi otomatis dari EXIF foto pertama."
+            helperText="Lampirkan satu atau banyak foto dokumentasi sekaligus. Tanggal dan jam terisi otomatis dari EXIF foto pertama."
             disabled={isSubmitting}
           />
 
-          {limitNotice && (
-            <p className="text-xs font-medium text-amber-800">{limitNotice}</p>
-          )}
-
           {photos.length > 0 && (
-            <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-5">
-              {photos.map((photo, idx) => (
-                <div key={photo.id} className="space-y-1">
-                  <div className="relative aspect-square overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
-                    <img
-                      src={photo.previewUrl}
-                      alt={`Dokumentasi kegiatan ${idx + 1}`}
-                      referrerPolicy="no-referrer"
-                      className="h-full w-full object-cover"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => handleRemovePhoto(photo.id)}
-                      disabled={isSubmitting}
-                      aria-label={`Hapus foto ${idx + 1}`}
-                      className="absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-lg bg-slate-950/70 text-white transition-colors hover:bg-red-600 disabled:opacity-40 cursor-pointer"
-                    >
-                      <X className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
-                  </div>
-                  <p className="truncate text-center font-mono text-[11px] tabular-nums text-slate-500">
-                    {formatFileSize(photo.file.size)}
-                  </p>
+            <div className="space-y-2.5">
+              {photos.length > 1 && (
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={handleClearPhotos}
+                    disabled={isSubmitting}
+                    className="min-h-[32px] rounded-lg px-2 text-xs font-medium text-slate-500 transition-colors hover:bg-slate-100 hover:text-red-700 disabled:opacity-40 cursor-pointer whitespace-nowrap"
+                  >
+                    Hapus Semua Foto
+                  </button>
                 </div>
-              ))}
+              )}
+              <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-5">
+                {photos.map((photo, idx) => (
+                  <div key={photo.id} className="space-y-1">
+                    <div className="relative aspect-square overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
+                      <img
+                        src={photo.previewUrl}
+                        alt={`Dokumentasi kegiatan ${idx + 1}`}
+                        referrerPolicy="no-referrer"
+                        className="h-full w-full object-cover"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleRemovePhoto(photo.id)}
+                        disabled={isSubmitting}
+                        aria-label={`Hapus foto ${idx + 1}`}
+                        className="absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-lg bg-slate-950/70 text-white transition-colors hover:bg-red-600 disabled:opacity-40 cursor-pointer"
+                      >
+                        <X className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                    <p className="truncate text-center font-mono text-[11px] tabular-nums text-slate-500">
+                      {formatFileSize(photo.file.size)}
+                    </p>
+                  </div>
+                ))}
+              </div>
             </div>
           )}
         </div>

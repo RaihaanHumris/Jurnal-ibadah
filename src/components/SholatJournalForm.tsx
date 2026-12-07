@@ -30,8 +30,6 @@ import {
 } from '../utils/storageAndApi';
 import { PhotoDropzone } from './PhotoDropzone';
 
-const MAX_PHOTOS = 5;
-
 interface SholatJournalFormProps {
   scriptUrl: string;
   onOpenSettings: () => void;
@@ -65,7 +63,6 @@ export function SholatJournalForm({
   const [items, setItems] = useState<SholatPhotoItem[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [progressLabel, setProgressLabel] = useState('');
-  const [limitNotice, setLimitNotice] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{
     type: 'success' | 'error';
     title: string;
@@ -92,23 +89,8 @@ export function SholatJournalForm({
 
   const handleSelectFiles = async (incomingFiles: File[]) => {
     setFeedback(null);
-    setLimitNotice(null);
 
-    const remaining = MAX_PHOTOS - items.length;
-    if (remaining <= 0) {
-      setLimitNotice(`Maksimal ${MAX_PHOTOS} foto sekaligus sudah terpenuhi.`);
-      return;
-    }
-
-    const accepted = incomingFiles.slice(0, remaining);
-    if (incomingFiles.length > remaining) {
-      const skipped = incomingFiles.length - remaining;
-      setLimitNotice(
-        `Maksimal ${MAX_PHOTOS} foto sekaligus. ${skipped} foto tambahan tidak dimasukkan.`
-      );
-    }
-
-    const placeholders: SholatPhotoItem[] = accepted.map((file, idx) => {
+    const placeholders: SholatPhotoItem[] = incomingFiles.map((file, idx) => {
       const previewUrl = URL.createObjectURL(file);
       previewUrlsRef.current.add(previewUrl);
       return {
@@ -153,7 +135,6 @@ export function SholatJournalForm({
   };
 
   const handleRemoveItem = (id: string) => {
-    setLimitNotice(null);
     setItems((prev) => {
       const target = prev.find((item) => item.id === id);
       if (target) revokeUrl(target.previewUrl);
@@ -162,7 +143,6 @@ export function SholatJournalForm({
   };
 
   const handleClearAll = () => {
-    setLimitNotice(null);
     setFeedback(null);
     setItems((prev) => {
       prev.forEach((item) => revokeUrl(item.previewUrl));
@@ -214,7 +194,6 @@ export function SholatJournalForm({
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     setFeedback(null);
-    setLimitNotice(null);
 
     const pendingItems = items.filter((item) => item.status !== 'sent');
     if (pendingItems.length === 0) {
@@ -222,7 +201,7 @@ export function SholatJournalForm({
         type: 'error',
         title: 'Pilih minimal 1 foto dokumentasi',
         detail:
-          'Unggah 1 hingga 5 foto kegiatan sholat agar waktu dapat terdeteksi otomatis.',
+          'Unggah satu atau banyak foto kegiatan sholat agar waktu dapat terdeteksi otomatis.',
       });
       return;
     }
@@ -372,19 +351,14 @@ export function SholatJournalForm({
       className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6"
     >
       <div className="space-y-5">
-        {/* Bagian 1: Upload / Kamera Multi-Foto (hingga 5 foto) */}
+        {/* Bagian 1: Upload / Kamera Multi-Foto (tanpa batas jumlah) */}
         <PhotoDropzone
           currentCount={items.length}
-          maxFiles={MAX_PHOTOS}
           onSelectFiles={handleSelectFiles}
           label="Foto Dokumentasi Sholat"
-          helperText="Pilih 1 hingga 5 foto sekaligus dari galeri atau ambil dengan kamera. Tanggal, jam, dan waktu sholat tiap foto dibaca otomatis dari EXIF."
+          helperText="Pilih satu atau banyak foto sekaligus dari galeri atau ambil dengan kamera. Tanggal, jam, dan waktu sholat tiap foto dibaca otomatis dari EXIF."
           disabled={isSubmitting}
         />
-
-        {limitNotice && (
-          <p className="text-xs font-medium text-amber-800">{limitNotice}</p>
-        )}
 
         {/* Bagian 2: Daftar Foto & Deteksi Waktu Otomatis */}
         {items.length > 0 && (
