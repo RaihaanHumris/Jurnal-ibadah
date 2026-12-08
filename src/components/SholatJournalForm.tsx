@@ -34,6 +34,8 @@ interface SholatJournalFormProps {
   scriptUrl: string;
   onOpenSettings: () => void;
   onSuccessSubmit: (entry: JournalHistoryEntry) => void;
+  incomingFiles?: File[];
+  onConsumeIncomingFiles?: () => void;
 }
 
 type ItemSendStatus = 'ready' | 'compressing' | 'sending' | 'sent' | 'error';
@@ -59,6 +61,8 @@ export function SholatJournalForm({
   scriptUrl,
   onOpenSettings,
   onSuccessSubmit,
+  incomingFiles,
+  onConsumeIncomingFiles,
 }: SholatJournalFormProps) {
   const [items, setItems] = useState<SholatPhotoItem[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -78,6 +82,14 @@ export function SholatJournalForm({
       urls.clear();
     };
   }, []);
+
+  useEffect(() => {
+    if (incomingFiles && incomingFiles.length > 0) {
+      void handleSelectFiles(incomingFiles);
+      onConsumeIncomingFiles?.();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [incomingFiles]);
 
   const hasValidUrl = isValidAppsScriptUrl(scriptUrl);
   const isAnyReadingExif = items.some((item) => item.isReadingExif);

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Settings2 } from 'lucide-react';
 import { AppsScriptSettingsModal } from './components/AppsScriptSettingsModal';
 import { KeagamaanJournalForm } from './components/KeagamaanJournalForm';
+import { LiveCameraPanel } from './components/LiveCameraPanel';
 import { SholatJournalForm } from './components/SholatJournalForm';
 import { SubmissionHistory } from './components/SubmissionHistory';
 import type { JournalHistoryEntry, JournalTab } from './types/journal';
@@ -16,9 +17,10 @@ import {
 } from './utils/storageAndApi';
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<JournalTab>('sholat');
+  const [activeTab, setActiveTab] = useState<JournalTab>('kamera');
   const [scriptUrl, setScriptUrl] = useState<string>(() => loadAppsScriptUrl());
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [queuedCameraFiles, setQueuedCameraFiles] = useState<File[]>([]);
   const [history, setHistory] = useState<JournalHistoryEntry[]>(() =>
     loadJournalHistory()
   );
@@ -40,6 +42,11 @@ export default function App() {
 
   const handleClearHistory = () => {
     setHistory(clearJournalHistory());
+  };
+
+  const handleSendCameraFilesToSholat = (files: File[]) => {
+    setQueuedCameraFiles(files);
+    setActiveTab('sholat');
   };
 
   return (
@@ -76,16 +83,30 @@ export default function App() {
 
         {/* Navigasi Tab Pill */}
         <nav
-          aria-label="Jenis Jurnal"
+          aria-label="Menu Utama"
           className="rounded-full border border-slate-200 bg-white p-1"
         >
-          <div className="grid grid-cols-2 gap-1" role="tablist">
+          <div className="grid grid-cols-3 gap-1" role="tablist">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'kamera'}
+              onClick={() => setActiveTab('kamera')}
+              className={`min-h-[44px] rounded-full px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/30 cursor-pointer whitespace-nowrap sm:text-sm ${
+                activeTab === 'kamera'
+                  ? 'bg-emerald-700 text-white'
+                  : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+              }`}
+            >
+              Kamera
+            </button>
+
             <button
               type="button"
               role="tab"
               aria-selected={activeTab === 'sholat'}
               onClick={() => setActiveTab('sholat')}
-              className={`min-h-[44px] rounded-full px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/30 cursor-pointer whitespace-nowrap ${
+              className={`min-h-[44px] rounded-full px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/30 cursor-pointer whitespace-nowrap sm:text-sm ${
                 activeTab === 'sholat'
                   ? 'bg-emerald-700 text-white'
                   : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
@@ -99,24 +120,33 @@ export default function App() {
               role="tab"
               aria-selected={activeTab === 'keagamaan'}
               onClick={() => setActiveTab('keagamaan')}
-              className={`min-h-[44px] rounded-full px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/30 cursor-pointer whitespace-nowrap ${
+              className={`min-h-[44px] rounded-full px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/30 cursor-pointer whitespace-nowrap sm:text-sm ${
                 activeTab === 'keagamaan'
                   ? 'bg-emerald-700 text-white'
                   : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
               }`}
             >
-              Jurnal Keagamaan
+              Keagamaan
             </button>
           </div>
         </nav>
 
         {/* Konten Tab Aktif */}
         <main>
-          {activeTab === 'sholat' ? (
+          {activeTab === 'kamera' ? (
+            <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+              <LiveCameraPanel
+                mode="standalone"
+                onSendToSholat={handleSendCameraFilesToSholat}
+              />
+            </section>
+          ) : activeTab === 'sholat' ? (
             <SholatJournalForm
               scriptUrl={scriptUrl}
               onOpenSettings={() => setIsSettingsOpen(true)}
               onSuccessSubmit={handleSuccessSubmit}
+              incomingFiles={queuedCameraFiles}
+              onConsumeIncomingFiles={() => setQueuedCameraFiles([])}
             />
           ) : (
             <KeagamaanJournalForm

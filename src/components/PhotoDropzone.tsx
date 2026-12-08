@@ -1,5 +1,6 @@
 import React, { useId, useRef, useState } from 'react';
 import { Camera, ImagePlus, Plus } from 'lucide-react';
+import { CameraModal } from './CameraModal';
 
 interface MultiPhotoPickerProps {
   currentCount: number;
@@ -17,9 +18,9 @@ export function PhotoDropzone({
   disabled = false,
 }: MultiPhotoPickerProps) {
   const galleryInputId = useId();
-  const cameraInputRef = useRef<HTMLInputElement | null>(null);
   const galleryInputRef = useRef<HTMLInputElement | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [isCameraOpen, setIsCameraOpen] = useState(false);
 
   const extractValidImages = (fileList: FileList | null): File[] => {
     if (!fileList) return [];
@@ -82,18 +83,6 @@ export function PhotoDropzone({
         className="sr-only"
       />
 
-      {/* Input Kamera langsung untuk perangkat seluler */}
-      <input
-        ref={cameraInputRef}
-        type="file"
-        accept="image/*"
-        capture="environment"
-        onChange={handleFileChange}
-        disabled={disabled}
-        className="sr-only"
-        aria-label="Ambil foto dengan kamera"
-      />
-
       {currentCount === 0 ? (
         <div
           onDragOver={handleDragOver}
@@ -125,9 +114,9 @@ export function PhotoDropzone({
           <div className="grid grid-cols-2 border-t border-slate-200/80 divide-x divide-slate-200/80">
             <button
               type="button"
-              onClick={() => cameraInputRef.current?.click()}
+              onClick={() => setIsCameraOpen(true)}
               disabled={disabled}
-              className="flex min-h-[44px] items-center justify-center gap-2 rounded-bl-xl px-3 py-2.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-white hover:text-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-700/30 cursor-pointer whitespace-nowrap"
+              className="flex min-h-[44px] items-center justify-center gap-2 rounded-bl-xl px-3 py-2.5 text-xs font-semibold text-emerald-700 transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-700/30 cursor-pointer whitespace-nowrap"
             >
               <Camera className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>Buka Kamera</span>
@@ -158,22 +147,28 @@ export function PhotoDropzone({
             type="button"
             onClick={() => galleryInputRef.current?.click()}
             disabled={disabled}
-            className="flex min-h-[44px] items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-semibold text-emerald-700 transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-700/30 cursor-pointer whitespace-nowrap"
+            className="flex min-h-[44px] items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-white hover:text-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-700/30 cursor-pointer whitespace-nowrap"
           >
             <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Tambah Foto</span>
+            <span>Tambah Galeri</span>
           </button>
           <button
             type="button"
-            onClick={() => cameraInputRef.current?.click()}
+            onClick={() => setIsCameraOpen(true)}
             disabled={disabled}
-            className="flex min-h-[44px] items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-white hover:text-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-700/30 cursor-pointer whitespace-nowrap"
+            className="flex min-h-[44px] items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-semibold text-emerald-700 transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-700/30 cursor-pointer whitespace-nowrap"
           >
             <Camera className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Ambil Kamera</span>
+            <span>Buka Kamera</span>
           </button>
         </div>
       )}
+
+      <CameraModal
+        isOpen={isCameraOpen}
+        onConfirmShots={(files) => onSelectFiles(files)}
+        onClose={() => setIsCameraOpen(false)}
+      />
     </div>
   );
 }
