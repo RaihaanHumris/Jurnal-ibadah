@@ -62,11 +62,11 @@ export function PhotoDropzone({
       <div className="flex items-baseline justify-between gap-2">
         <label
           htmlFor={galleryInputId}
-          className="text-sm font-semibold text-slate-900"
+          className="text-sm font-semibold text-slate-900 dark:text-slate-100"
         >
           {label}
         </label>
-        <span className="text-xs font-mono tabular-nums text-slate-500">
+        <span className="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400">
           {currentCount} foto dipilih
         </span>
       </div>
@@ -90,8 +90,8 @@ export function PhotoDropzone({
           onDrop={handleDrop}
           className={`rounded-xl border border-dashed transition-colors ${
             isDragging
-              ? 'border-emerald-700 bg-emerald-50/50'
-              : 'border-slate-300 bg-slate-50/60 hover:border-slate-400 hover:bg-slate-50'
+              ? 'border-emerald-700 bg-emerald-50/50 dark:border-emerald-500 dark:bg-emerald-950/40'
+              : 'border-slate-300 bg-slate-50/60 hover:border-slate-400 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800/50 dark:hover:border-slate-600 dark:hover:bg-slate-800/80'
           } ${disabled ? 'opacity-60 pointer-events-none' : ''}`}
         >
           <button
@@ -100,23 +100,23 @@ export function PhotoDropzone({
             disabled={disabled}
             className="w-full px-5 pt-7 pb-5 text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/30 rounded-t-xl cursor-pointer"
           >
-            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl border border-slate-200 bg-white text-emerald-700">
+            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl border border-slate-200 bg-white text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-emerald-400">
               <ImagePlus className="h-5 w-5" aria-hidden="true" />
             </div>
-            <p className="text-sm font-semibold text-slate-900">
+            <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
               Pilih Satu atau Banyak Foto Sekaligus
             </p>
-            <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-slate-500">
+            <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-slate-500 dark:text-slate-400">
               {helperText}
             </p>
           </button>
 
-          <div className="grid grid-cols-2 border-t border-slate-200/80 divide-x divide-slate-200/80">
+          <div className="grid grid-cols-2 border-t border-slate-200/80 divide-x divide-slate-200/80 dark:border-slate-700/80 dark:divide-slate-700/80">
             <button
               type="button"
               onClick={() => setIsCameraOpen(true)}
               disabled={disabled}
-              className="flex min-h-[44px] items-center justify-center gap-2 rounded-bl-xl px-3 py-2.5 text-xs font-semibold text-emerald-700 transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-700/30 cursor-pointer whitespace-nowrap"
+              className="flex min-h-[44px] items-center justify-center gap-2 rounded-bl-xl px-3 py-2.5 text-xs font-semibold text-emerald-700 transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-700/30 dark:text-emerald-400 dark:hover:bg-slate-800 cursor-pointer whitespace-nowrap"
             >
               <Camera className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>Buka Kamera</span>
@@ -125,7 +125,7 @@ export function PhotoDropzone({
               type="button"
               onClick={() => galleryInputRef.current?.click()}
               disabled={disabled}
-              className="flex min-h-[44px] items-center justify-center gap-2 rounded-br-xl px-3 py-2.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-white hover:text-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-700/30 cursor-pointer whitespace-nowrap"
+              className="flex min-h-[44px] items-center justify-center gap-2 rounded-br-xl px-3 py-2.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-white hover:text-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-700/30 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-emerald-400 cursor-pointer whitespace-nowrap"
             >
               <ImagePlus className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>Pilih Galeri</span>
@@ -137,17 +137,17 @@ export function PhotoDropzone({
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
-          className={`grid grid-cols-2 overflow-hidden rounded-xl border border-dashed transition-colors divide-x divide-slate-200 ${
+          className={`grid grid-cols-2 overflow-hidden rounded-xl border border-dashed transition-colors divide-x divide-slate-200 dark:divide-slate-700 ${
             isDragging
-              ? 'border-emerald-700 bg-emerald-50/50'
-              : 'border-slate-300 bg-slate-50/60'
+              ? 'border-emerald-700 bg-emerald-50/50 dark:border-emerald-500 dark:bg-emerald-950/40'
+              : 'border-slate-300 bg-slate-50/60 dark:border-slate-700 dark:bg-slate-800/50'
           } ${disabled ? 'opacity-60 pointer-events-none' : ''}`}
         >
           <button
             type="button"
             onClick={() => galleryInputRef.current?.click()}
             disabled={disabled}
-            className="flex min-h-[44px] items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-white hover:text-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-700/30 cursor-pointer whitespace-nowrap"
+            className="flex min-h-[44px] items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-white hover:text-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-700/30 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-emerald-400 cursor-pointer whitespace-nowrap"
           >
             <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>Tambah Galeri</span>
@@ -156,7 +156,7 @@ export function PhotoDropzone({
             type="button"
             onClick={() => setIsCameraOpen(true)}
             disabled={disabled}
-            className="flex min-h-[44px] items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-semibold text-emerald-700 transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-700/30 cursor-pointer whitespace-nowrap"
+            className="flex min-h-[44px] items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-semibold text-emerald-700 transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-700/30 dark:text-emerald-400 dark:hover:bg-slate-800 cursor-pointer whitespace-nowrap"
           >
             <Camera className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>Buka Kamera</span>

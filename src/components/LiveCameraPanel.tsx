@@ -746,14 +746,14 @@ export function LiveCameraPanel({
 
       {/* Banner Tanggal & Waktu Foto Custom (dari Pengingat Docs) + Tombol Refresh */}
       {timeOverride && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/80 px-3.5 py-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/80 px-3.5 py-2.5 dark:border-emerald-800/70 dark:bg-emerald-950/50">
           <div className="min-w-0">
-            <p className="text-[11px] font-semibold text-emerald-800">
+            <p className="text-[11px] font-semibold text-emerald-800 dark:text-emerald-400">
               Mode Waktu Foto Pengingat
             </p>
-            <p className="truncate text-xs font-bold text-slate-900">
+            <p className="truncate text-xs font-bold text-slate-900 dark:text-slate-100">
               {timeOverride.hariTanggal} ·{' '}
-              <span className="font-mono tabular-nums text-emerald-800">
+              <span className="font-mono tabular-nums text-emerald-800 dark:text-emerald-300">
                 {timeOverride.jam}
               </span>{' '}
               ({timeOverride.waktuSholat})
@@ -766,7 +766,7 @@ export function LiveCameraPanel({
                 aria-label="Ubah jam foto pengingat"
                 value={timeOverride.jam}
                 onChange={(e) => handleAdjustOverrideTime(e.target.value)}
-                className="min-h-[36px] rounded-lg border border-emerald-300 bg-white px-2 font-mono text-xs font-semibold tabular-nums text-slate-900 focus:border-emerald-700 focus:outline-none"
+                className="min-h-[36px] rounded-lg border border-emerald-300 bg-white px-2 font-mono text-xs font-semibold tabular-nums text-slate-900 focus:border-emerald-700 focus:outline-none dark:border-emerald-700 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-emerald-500"
               />
             )}
             {onResetTimeOverride && (
@@ -790,7 +790,7 @@ export function LiveCameraPanel({
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
-        className="relative aspect-[3/4] w-full touch-none overflow-hidden rounded-2xl border border-slate-200 bg-slate-950"
+        className="relative aspect-[3/4] w-full touch-none overflow-hidden rounded-2xl border border-slate-200 bg-slate-950 dark:border-slate-800"
       >
         <video
           ref={videoRef}
@@ -1005,7 +1005,7 @@ export function LiveCameraPanel({
 
       {/* Kontrol Zoom Kamera (Mengikuti rentang zoom kamera HP + cubit layar) */}
       {cameraStatus === 'active' && (
-        <div className="space-y-2.5 rounded-xl bg-slate-50 px-3.5 py-2.5">
+        <div className="space-y-2.5 rounded-xl bg-slate-50 px-3.5 py-2.5 dark:bg-slate-800/70">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 overflow-x-auto">
               {zoomPresets.map((preset) => {
@@ -1018,7 +1018,7 @@ export function LiveCameraPanel({
                     className={`min-h-[34px] min-w-[42px] rounded-lg px-2 font-mono text-xs font-semibold tabular-nums transition-colors cursor-pointer whitespace-nowrap ${
                       isSelected
                         ? 'bg-emerald-700 text-white'
-                        : 'bg-white text-slate-700 border border-slate-200 hover:border-slate-300'
+                        : 'bg-white text-slate-700 border border-slate-200 hover:border-slate-300 dark:bg-slate-900 dark:text-slate-200 dark:border-slate-700 dark:hover:border-slate-600'
                     }`}
                   >
                     {formatZoomLabel(preset)}
@@ -1026,7 +1026,7 @@ export function LiveCameraPanel({
                 );
               })}
             </div>
-            <span className="shrink-0 text-[11px] font-medium text-slate-500 whitespace-nowrap">
+            <span className="shrink-0 text-[11px] font-medium text-slate-500 dark:text-slate-400 whitespace-nowrap">
               {zoomCaps.supportedHardware
                 ? `Lensa ${formatZoomLabel(zoomCaps.min)}–${formatZoomLabel(
                     zoomCaps.max
@@ -1044,7 +1044,7 @@ export function LiveCameraPanel({
                 void applyCameraZoom(zoomLevel - Math.max(0.2, zoomCaps.step * 2))
               }
               aria-label="Perkecil zoom"
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-200/70 cursor-pointer"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-200/70 dark:text-slate-300 dark:hover:bg-slate-700 cursor-pointer"
             >
               <ZoomOut className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -1056,7 +1056,7 @@ export function LiveCameraPanel({
               step={zoomCaps.step}
               value={zoomLevel}
               onChange={(e) => void applyCameraZoom(Number(e.target.value))}
-              className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-slate-200 accent-emerald-700"
+              className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-slate-200 accent-emerald-700 dark:bg-slate-700 dark:accent-emerald-500"
             />
             <button
               type="button"
@@ -1064,7 +1064,7 @@ export function LiveCameraPanel({
                 void applyCameraZoom(zoomLevel + Math.max(0.2, zoomCaps.step * 2))
               }
               aria-label="Perbesar zoom"
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-200/70 cursor-pointer"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-200/70 dark:text-slate-300 dark:hover:bg-slate-700 cursor-pointer"
             >
               <ZoomIn className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -1078,7 +1078,7 @@ export function LiveCameraPanel({
           type="button"
           onClick={handleSwitchCamera}
           disabled={cameraStatus !== 'active'}
-          className="flex min-h-[44px] flex-col items-center justify-center gap-1 rounded-xl px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 disabled:opacity-40 cursor-pointer whitespace-nowrap"
+          className="flex min-h-[44px] flex-col items-center justify-center gap-1 rounded-xl px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 disabled:opacity-40 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer whitespace-nowrap"
         >
           <SwitchCamera className="h-5 w-5" aria-hidden="true" />
           <span>{facingMode === 'environment' ? 'Depan' : 'Belakang'}</span>
@@ -1090,9 +1090,9 @@ export function LiveCameraPanel({
           onClick={() => void handleCapture()}
           disabled={cameraStatus !== 'active' || isCapturing}
           aria-label="Ambil foto"
-          className="group flex h-16 w-16 items-center justify-center rounded-full border-[3px] border-emerald-700 bg-white p-1.5 transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 disabled:opacity-40 cursor-pointer"
+          className="group flex h-16 w-16 items-center justify-center rounded-full border-[3px] border-emerald-700 bg-white p-1.5 transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 disabled:opacity-40 dark:border-emerald-500 dark:bg-slate-900 dark:focus-visible:ring-offset-slate-900 cursor-pointer"
         >
-          <span className="h-full w-full rounded-full bg-emerald-700 transition-colors group-hover:bg-emerald-800" />
+          <span className="h-full w-full rounded-full bg-emerald-700 transition-colors group-hover:bg-emerald-800 dark:bg-emerald-500 dark:group-hover:bg-emerald-400" />
         </button>
 
         <div className="flex items-center gap-1">
@@ -1102,8 +1102,8 @@ export function LiveCameraPanel({
             aria-pressed={stampEnabled}
             className={`flex min-h-[44px] flex-col items-center justify-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
               stampEnabled
-                ? 'bg-emerald-50 text-emerald-800'
-                : 'text-slate-600 hover:bg-slate-100'
+                ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-400'
+                : 'text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'
             }`}
           >
             <MapPin className="h-4 w-4" aria-hidden="true" />
@@ -1117,8 +1117,8 @@ export function LiveCameraPanel({
             aria-label="Tampilkan garis grid kamera"
             className={`flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-1 rounded-xl px-2 py-1.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
               showGrid
-                ? 'bg-emerald-50 text-emerald-800'
-                : 'text-slate-600 hover:bg-slate-100'
+                ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-400'
+                : 'text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'
             }`}
           >
             <Grid3x3 className="h-4 w-4" aria-hidden="true" />
@@ -1128,13 +1128,13 @@ export function LiveCameraPanel({
       </div>
 
       {/* Ringkasan Status GPS + Pengaturan Label Report & Lokasi */}
-      <div className="border-t border-slate-200 pt-3.5 space-y-3">
+      <div className="border-t border-slate-200 pt-3.5 space-y-3 dark:border-slate-800">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
-            <p className="truncate text-xs font-semibold text-slate-900">
+            <p className="truncate text-xs font-semibold text-slate-900 dark:text-slate-100">
               {isLocating ? 'Mencari koordinat GPS...' : location.regionLine}
             </p>
-            <p className="mt-0.5 text-[11px] font-mono tabular-nums text-slate-500">
+            <p className="mt-0.5 text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400">
               {formatLatLine(location.lat)} · {formatLongLine(location.lng)}
               {location.source === 'gps' && location.accuracyMeters
                 ? ` · ±${location.accuracyMeters}m`
@@ -1149,7 +1149,7 @@ export function LiveCameraPanel({
               type="button"
               onClick={() => void fetchLiveGps()}
               disabled={isLocating}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 hover:text-emerald-700 disabled:opacity-50 cursor-pointer whitespace-nowrap"
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 hover:text-emerald-700 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 dark:hover:text-emerald-400 cursor-pointer whitespace-nowrap"
             >
               {isLocating ? (
                 <Loader2
@@ -1165,7 +1165,7 @@ export function LiveCameraPanel({
             <button
               type="button"
               onClick={() => setShowGpsEditor((prev) => !prev)}
-              className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 cursor-pointer whitespace-nowrap"
+              className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100 cursor-pointer whitespace-nowrap"
             >
               <span>Edit Cap</span>
               {showGpsEditor ? (
@@ -1178,15 +1178,17 @@ export function LiveCameraPanel({
         </div>
 
         {gpsError && (
-          <p className="text-xs leading-relaxed text-amber-800">{gpsError}</p>
+          <p className="text-xs leading-relaxed text-amber-800 dark:text-amber-300">
+            {gpsError}
+          </p>
         )}
 
         {showGpsEditor && (
-          <div className="space-y-3 rounded-xl bg-slate-50 p-3.5">
+          <div className="space-y-3 rounded-xl bg-slate-50 p-3.5 dark:bg-slate-800/70">
             <div className="space-y-1">
               <label
                 htmlFor="gps-report-text"
-                className="block text-xs font-semibold text-slate-700"
+                className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
               >
                 Teks Pojok Kanan Bawah (Report)
               </label>
@@ -1197,14 +1199,14 @@ export function LiveCameraPanel({
                 onChange={(e) => handleReportChange(e.target.value)}
                 maxLength={60}
                 placeholder="Report: Work Progress"
-                className="w-full min-h-[42px] rounded-lg border border-slate-300 bg-white px-3 text-xs text-slate-900 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20"
+                className="w-full min-h-[42px] rounded-lg border border-slate-300 bg-white px-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-emerald-500"
               />
             </div>
 
             <div className="space-y-1">
               <label
                 htmlFor="gps-region-line"
-                className="block text-xs font-semibold text-slate-700"
+                className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
               >
                 Kabupaten / Kota &amp; Provinsi (Teks Kuning)
               </label>
@@ -1219,14 +1221,14 @@ export function LiveCameraPanel({
                     source: 'manual',
                   }))
                 }
-                className="w-full min-h-[42px] rounded-lg border border-slate-300 bg-white px-3 text-xs text-slate-900 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20"
+                className="w-full min-h-[42px] rounded-lg border border-slate-300 bg-white px-3 text-xs text-slate-900 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-emerald-500"
               />
             </div>
 
             <div className="space-y-1">
               <label
                 htmlFor="gps-address-line"
-                className="block text-xs font-semibold text-slate-700"
+                className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
               >
                 Alamat Lengkap (Teks Putih)
               </label>
@@ -1241,7 +1243,7 @@ export function LiveCameraPanel({
                     source: 'manual',
                   }))
                 }
-                className="w-full min-h-[42px] rounded-lg border border-slate-300 bg-white px-3 text-xs text-slate-900 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20"
+                className="w-full min-h-[42px] rounded-lg border border-slate-300 bg-white px-3 text-xs text-slate-900 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-emerald-500"
               />
             </div>
 
@@ -1249,7 +1251,7 @@ export function LiveCameraPanel({
               <div className="space-y-1">
                 <label
                   htmlFor="gps-lat-input"
-                  className="block text-xs font-semibold text-slate-700"
+                  className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
                 >
                   Latitude
                 </label>
@@ -1268,14 +1270,14 @@ export function LiveCameraPanel({
                       }));
                     }
                   }}
-                  className="w-full min-h-[40px] rounded-lg border border-slate-300 bg-white px-2.5 font-mono text-xs tabular-nums text-slate-900 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20"
+                  className="w-full min-h-[40px] rounded-lg border border-slate-300 bg-white px-2.5 font-mono text-xs tabular-nums text-slate-900 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-emerald-500"
                 />
               </div>
 
               <div className="space-y-1">
                 <label
                   htmlFor="gps-lng-input"
-                  className="block text-xs font-semibold text-slate-700"
+                  className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
                 >
                   Longitude
                 </label>
@@ -1294,7 +1296,7 @@ export function LiveCameraPanel({
                       }));
                     }
                   }}
-                  className="w-full min-h-[40px] rounded-lg border border-slate-300 bg-white px-2.5 font-mono text-xs tabular-nums text-slate-900 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20"
+                  className="w-full min-h-[40px] rounded-lg border border-slate-300 bg-white px-2.5 font-mono text-xs tabular-nums text-slate-900 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-emerald-500"
                 />
               </div>
             </div>
@@ -1304,20 +1306,20 @@ export function LiveCameraPanel({
 
       {/* Daftar Hasil Jepretan */}
       {shots.length > 0 && (
-        <div className="border-t border-slate-200 pt-4 space-y-3.5">
+        <div className="border-t border-slate-200 pt-4 space-y-3.5 dark:border-slate-800">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h3 className="text-sm font-semibold text-slate-900">
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                 Hasil Jepretan
               </h3>
-              <p className="text-xs font-mono tabular-nums text-slate-500">
+              <p className="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400">
                 {shots.length} foto tersimpan sementara
               </p>
             </div>
             <button
               type="button"
               onClick={handleClearShots}
-              className="min-h-[36px] rounded-lg px-2.5 text-xs font-medium text-slate-500 transition-colors hover:bg-slate-100 hover:text-red-700 cursor-pointer whitespace-nowrap"
+              className="min-h-[36px] rounded-lg px-2.5 text-xs font-medium text-slate-500 transition-colors hover:bg-slate-100 hover:text-red-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-red-400 cursor-pointer whitespace-nowrap"
             >
               Hapus Semua
             </button>
@@ -1326,7 +1328,7 @@ export function LiveCameraPanel({
           <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
             {shots.map((shot, idx) => (
               <div key={shot.id} className="space-y-1">
-                <div className="relative aspect-[3/4] overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
+                <div className="relative aspect-[3/4] overflow-hidden rounded-xl border border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-800">
                   <img
                     src={shot.previewUrl}
                     alt={`Hasil kamera ${idx + 1}`}
@@ -1356,7 +1358,7 @@ export function LiveCameraPanel({
                     </button>
                   </div>
                 </div>
-                <p className="truncate text-center font-mono text-[11px] tabular-nums text-slate-500">
+                <p className="truncate text-center font-mono text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
                   {shot.jam} · {formatFileSize(shot.file.size)}
                 </p>
               </div>
@@ -1368,7 +1370,7 @@ export function LiveCameraPanel({
               <button
                 type="button"
                 onClick={onCancelModal}
-                className="min-h-[44px] rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 cursor-pointer whitespace-nowrap"
+                className="min-h-[44px] rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 cursor-pointer whitespace-nowrap"
               >
                 Batal
               </button>
@@ -1394,7 +1396,7 @@ export function LiveCameraPanel({
               <button
                 type="button"
                 onClick={handleDownloadAll}
-                className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 cursor-pointer whitespace-nowrap"
+                className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 cursor-pointer whitespace-nowrap"
               >
                 <Download className="h-4 w-4" aria-hidden="true" />
                 <span>Unduh ({shots.length})</span>
@@ -1406,12 +1408,12 @@ export function LiveCameraPanel({
 
       {/* Opsi Kamera Bawaan HP di bagian bawah saat kamera aktif */}
       {cameraStatus === 'active' && (
-        <div className="flex items-center justify-between border-t border-slate-200 pt-3 text-xs text-slate-500">
+        <div className="flex items-center justify-between border-t border-slate-200 pt-3 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
           <span>Cubit layar untuk zoom · Cap GPS otomatis</span>
           <button
             type="button"
             onClick={() => nativeCameraInputRef.current?.click()}
-            className="font-semibold text-slate-700 underline-offset-4 hover:text-emerald-700 hover:underline cursor-pointer whitespace-nowrap"
+            className="font-semibold text-slate-700 underline-offset-4 hover:text-emerald-700 hover:underline dark:text-slate-300 dark:hover:text-emerald-400 cursor-pointer whitespace-nowrap"
           >
             Kamera Bawaan HP
           </button>

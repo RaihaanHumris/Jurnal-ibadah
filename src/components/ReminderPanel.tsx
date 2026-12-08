@@ -72,7 +72,7 @@ export function ReminderPanel({
   return (
     <section
       aria-label="Pengingat Jurnal Google Docs"
-      className="rounded-2xl border border-slate-200 bg-white px-4 py-3.5 sm:px-5 sm:py-4"
+      className="rounded-2xl border border-slate-200 bg-white px-4 py-3.5 dark:border-slate-800 dark:bg-slate-900 sm:px-5 sm:py-4"
     >
       {/* Baris Header Pengingat */}
       <div className="flex items-start justify-between gap-2.5">
@@ -80,12 +80,12 @@ export function ReminderPanel({
           <div
             className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${
               error
-                ? 'bg-red-50 text-red-600'
+                ? 'bg-red-50 text-red-600 dark:bg-red-950/60 dark:text-red-400'
                 : hasMissing
-                  ? 'bg-amber-50 text-amber-700'
+                  ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400'
                   : isAllComplete
-                    ? 'bg-emerald-50 text-emerald-700'
-                    : 'bg-slate-100 text-slate-600'
+                    ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400'
+                    : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
             }`}
           >
             {error ? (
@@ -100,7 +100,7 @@ export function ReminderPanel({
           </div>
 
           <div className="min-w-0">
-            <h2 className="text-sm font-semibold leading-snug text-slate-900">
+            <h2 className="text-sm font-semibold leading-snug text-slate-900 dark:text-slate-100">
               {isLoading && !reminders
                 ? 'Memeriksa Google Docs...'
                 : hasMissing
@@ -112,10 +112,10 @@ export function ReminderPanel({
                       : 'Pengingat Jurnal Docs'}
             </h2>
 
-            <p className="mt-0.5 text-xs text-slate-500">
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
               {hasMissing ? (
                 <>
-                  <span className="font-mono font-medium tabular-nums text-amber-800">
+                  <span className="font-mono font-medium tabular-nums text-amber-800 dark:text-amber-400">
                     {totalMissingSlots} waktu sholat
                   </span>{' '}
                   belum ada foto
@@ -133,7 +133,7 @@ export function ReminderPanel({
                   </span>
                 </>
               ) : error ? (
-                <span className="text-red-700">{error}</span>
+                <span className="text-red-700 dark:text-red-400">{error}</span>
               ) : (
                 'Sinkronisasi otomatis dengan dokumen jurnal PKL'
               )}
@@ -147,11 +147,13 @@ export function ReminderPanel({
             onClick={onRefresh}
             disabled={isLoading}
             title="Cek Ulang Docs"
-            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 hover:text-emerald-700 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/30 cursor-pointer whitespace-nowrap"
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 hover:text-emerald-700 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/30 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 dark:hover:text-emerald-400 cursor-pointer whitespace-nowrap"
           >
             <RefreshCw
               className={`h-3.5 w-3.5 shrink-0 ${
-                isLoading ? 'animate-spin text-emerald-700' : ''
+                isLoading
+                  ? 'animate-spin text-emerald-700 dark:text-emerald-400'
+                  : ''
               }`}
               aria-hidden="true"
             />
@@ -169,7 +171,7 @@ export function ReminderPanel({
                   ? 'Sembunyikan daftar belum diisi'
                   : 'Lihat daftar belum diisi'
               }
-              className="flex h-[38px] w-[38px] items-center justify-center rounded-xl border border-slate-200 bg-slate-50/70 text-slate-700 transition-colors hover:bg-slate-100 cursor-pointer"
+              className="flex h-[38px] w-[38px] items-center justify-center rounded-xl border border-slate-200 bg-slate-50/70 text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 cursor-pointer"
             >
               {expanded ? (
                 <ChevronUp className="h-4 w-4" aria-hidden="true" />
@@ -181,17 +183,17 @@ export function ReminderPanel({
         </div>
       </div>
 
-      {/* Ringkasan Cepat Saat Dilipat — tombol sholat langsung bisa diklik */}
+      {/* Ringkasan Cepat Saat Dilipat */}
       {hasMissing && !expanded && (
-        <div className="mt-2.5 space-y-2 border-t border-slate-100 pt-2.5">
+        <div className="mt-2.5 space-y-2 border-t border-slate-100 pt-2.5 dark:border-slate-800">
           <div className="flex items-center justify-between gap-2 text-xs">
-            <p className="truncate font-semibold text-slate-900">
+            <p className="truncate font-semibold text-slate-900 dark:text-slate-100">
               {missingList[0].hariTanggal}
             </p>
             <button
               type="button"
               onClick={() => setExpanded(true)}
-              className="shrink-0 font-semibold text-emerald-700 hover:text-emerald-800 cursor-pointer whitespace-nowrap"
+              className="shrink-0 font-semibold text-emerald-700 hover:text-emerald-800 dark:text-emerald-400 dark:hover:text-emerald-300 cursor-pointer whitespace-nowrap"
             >
               Lihat Semua ({missingList.length})
             </button>
@@ -208,8 +210,8 @@ export function ReminderPanel({
                   }
                   className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                     active
-                      ? 'border-emerald-700 bg-emerald-700 text-white'
-                      : 'border-slate-200 bg-slate-50 text-slate-800 hover:border-emerald-700/40 hover:bg-emerald-50 hover:text-emerald-800'
+                      ? 'border-emerald-700 bg-emerald-700 text-white dark:border-emerald-600 dark:bg-emerald-600'
+                      : 'border-slate-200 bg-slate-50 text-slate-800 hover:border-emerald-700/40 hover:bg-emerald-50 hover:text-emerald-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-emerald-500/50 dark:hover:bg-emerald-950/50 dark:hover:text-emerald-300'
                   }`}
                 >
                   <Camera className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -221,24 +223,24 @@ export function ReminderPanel({
         </div>
       )}
 
-      {/* Daftar Detail Tanggal & Tombol Waktu Sholat (Klik -> langsung set waktu kamera) */}
+      {/* Daftar Detail Tanggal & Tombol Waktu Sholat */}
       {hasMissing && expanded && (
-        <div className="mt-3 border-t border-slate-200 pt-2.5">
-          <p className="mb-2 text-[11px] text-slate-500">
+        <div className="mt-3 border-t border-slate-200 pt-2.5 dark:border-slate-800">
+          <p className="mb-2 text-[11px] text-slate-500 dark:text-slate-400">
             Ketuk waktu sholat untuk langsung mengatur tanggal &amp; jam kamera
             sesuai kolom yang belum diisi:
           </p>
-          <ul className="divide-y divide-slate-200">
+          <ul className="divide-y divide-slate-200 dark:divide-slate-800">
             {missingList.map((item) => (
               <li
                 key={`${item.no}-${item.hariTanggal}`}
                 className="space-y-2 py-2.5 first:pt-1 last:pb-1"
               >
                 <div className="flex items-baseline gap-2">
-                  <span className="font-mono text-[11px] font-medium tabular-nums text-slate-400">
+                  <span className="font-mono text-[11px] font-medium tabular-nums text-slate-400 dark:text-slate-500">
                     #{item.no}
                   </span>
-                  <p className="truncate text-xs font-semibold text-slate-900 sm:text-sm">
+                  <p className="truncate text-xs font-semibold text-slate-900 dark:text-slate-100 sm:text-sm">
                     {item.hariTanggal}
                   </p>
                 </div>
@@ -255,8 +257,8 @@ export function ReminderPanel({
                         }
                         className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/30 cursor-pointer whitespace-nowrap ${
                           active
-                            ? 'border-emerald-700 bg-emerald-700 text-white'
-                            : 'border-slate-200 bg-slate-50 text-slate-800 hover:border-emerald-700/40 hover:bg-emerald-50 hover:text-emerald-800'
+                            ? 'border-emerald-700 bg-emerald-700 text-white dark:border-emerald-600 dark:bg-emerald-600'
+                            : 'border-slate-200 bg-slate-50 text-slate-800 hover:border-emerald-700/40 hover:bg-emerald-50 hover:text-emerald-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-emerald-500/50 dark:hover:bg-emerald-950/50 dark:hover:text-emerald-300'
                         }`}
                       >
                         <Camera
@@ -274,11 +276,11 @@ export function ReminderPanel({
         </div>
       )}
 
-      {/* Indikator jika sedang dalam mode tanggal pengingat + tombol Refresh balik ke waktu nyata */}
+      {/* Indikator mode tanggal pengingat + tombol Refresh balik ke waktu nyata */}
       {activeTimeOverride && (
-        <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs">
+        <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs dark:border-emerald-800/70 dark:bg-emerald-950/50">
           <div className="min-w-0">
-            <p className="truncate font-semibold text-emerald-950">
+            <p className="truncate font-semibold text-emerald-950 dark:text-emerald-200">
               Kamera disetel: {activeTimeOverride.hariTanggal} ·{' '}
               <span className="font-mono tabular-nums">
                 {activeTimeOverride.jam}
@@ -290,7 +292,7 @@ export function ReminderPanel({
             type="button"
             onClick={onResetTimeOverride}
             title="Kembalikan waktu kamera ke waktu sekarang"
-            className="inline-flex min-h-[32px] shrink-0 items-center gap-1 rounded-lg border border-emerald-300 bg-white px-2.5 text-xs font-semibold text-emerald-800 transition-colors hover:bg-emerald-50 cursor-pointer whitespace-nowrap"
+            className="inline-flex min-h-[32px] shrink-0 items-center gap-1 rounded-lg border border-emerald-300 bg-white px-2.5 text-xs font-semibold text-emerald-800 transition-colors hover:bg-emerald-50 dark:border-emerald-700 dark:bg-slate-900 dark:text-emerald-300 dark:hover:bg-slate-800 cursor-pointer whitespace-nowrap"
           >
             <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Waktu Sekarang</span>
@@ -299,22 +301,22 @@ export function ReminderPanel({
       )}
 
       {/* Bilah Pengaturan Notifikasi Otomatis Browser / PWA */}
-      <div className="mt-3 flex items-center justify-between gap-3 border-t border-slate-100 pt-2.5">
-        <div className="flex min-w-0 items-center gap-1.5 text-xs text-slate-500">
+      <div className="mt-3 flex items-center justify-between gap-3 border-t border-slate-100 pt-2.5 dark:border-slate-800">
+        <div className="flex min-w-0 items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
           {notificationsEnabled && notificationPermission === 'granted' ? (
             <>
               <Bell
-                className="h-3.5 w-3.5 shrink-0 text-emerald-700"
+                className="h-3.5 w-3.5 shrink-0 text-emerald-700 dark:text-emerald-400"
                 aria-hidden="true"
               />
-              <span className="truncate font-medium text-emerald-800">
+              <span className="truncate font-medium text-emerald-800 dark:text-emerald-400">
                 Notifikasi sholat &amp; pengingat Docs aktif
               </span>
             </>
           ) : notificationPermission === 'denied' ? (
             <>
               <BellOff
-                className="h-3.5 w-3.5 shrink-0 text-slate-400"
+                className="h-3.5 w-3.5 shrink-0 text-slate-400 dark:text-slate-500"
                 aria-hidden="true"
               />
               <span className="truncate">
@@ -324,7 +326,7 @@ export function ReminderPanel({
           ) : notificationPermission === 'unsupported' ? (
             <>
               <BellOff
-                className="h-3.5 w-3.5 shrink-0 text-slate-400"
+                className="h-3.5 w-3.5 shrink-0 text-slate-400 dark:text-slate-500"
                 aria-hidden="true"
               />
               <span className="truncate">
@@ -334,7 +336,7 @@ export function ReminderPanel({
           ) : (
             <>
               <Bell
-                className="h-3.5 w-3.5 shrink-0 text-slate-400"
+                className="h-3.5 w-3.5 shrink-0 text-slate-400 dark:text-slate-500"
                 aria-hidden="true"
               />
               <span className="truncate">
@@ -351,8 +353,8 @@ export function ReminderPanel({
               onClick={onToggleNotifications}
               className={`shrink-0 rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                 notificationsEnabled && notificationPermission === 'granted'
-                  ? 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-                  : 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                  ? 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+                  : 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:bg-emerald-950/70 dark:text-emerald-300 dark:hover:bg-emerald-900/60'
               }`}
             >
               {notificationsEnabled && notificationPermission === 'granted'

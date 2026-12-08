@@ -364,7 +364,7 @@ export function KeagamaanJournalForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6"
+      className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900 sm:p-6"
     >
       <div className="space-y-5">
         {/* Bagian 1: Jenis & Judul Kegiatan */}
@@ -372,7 +372,7 @@ export function KeagamaanJournalForm({
           <div className="space-y-1.5">
             <label
               htmlFor="jenis-kegiatan"
-              className="block text-sm font-semibold text-slate-900"
+              className="block text-sm font-semibold text-slate-900 dark:text-slate-100"
             >
               Jenis Kegiatan Keagamaan
             </label>
@@ -382,7 +382,7 @@ export function KeagamaanJournalForm({
                 value={jenisKegiatan}
                 onChange={(e) => setJenisKegiatan(e.target.value)}
                 disabled={isSubmitting}
-                className="w-full min-h-[46px] appearance-none rounded-xl border border-slate-300 bg-white pl-3.5 pr-10 text-sm font-semibold text-slate-900 transition-colors hover:border-slate-400 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 disabled:opacity-60 cursor-pointer"
+                className="w-full min-h-[46px] appearance-none rounded-xl border border-slate-300 bg-white pl-3.5 pr-10 text-sm font-semibold text-slate-900 transition-colors hover:border-slate-400 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-slate-600 dark:focus:border-emerald-500 cursor-pointer"
               >
                 {JENIS_KEGIATAN_OPTIONS.map((item) => (
                   <option key={item} value={item}>
@@ -391,7 +391,7 @@ export function KeagamaanJournalForm({
                 ))}
               </select>
               <ChevronDown
-                className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
+                className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500 dark:text-slate-400"
                 aria-hidden="true"
               />
             </div>
@@ -400,7 +400,7 @@ export function KeagamaanJournalForm({
           <div className="space-y-1.5">
             <label
               htmlFor="judul-materi"
-              className="block text-sm font-semibold text-slate-900"
+              className="block text-sm font-semibold text-slate-900 dark:text-slate-100"
             >
               Surah / Materi / Topik Kegiatan
             </label>
@@ -412,13 +412,13 @@ export function KeagamaanJournalForm({
               disabled={isSubmitting}
               maxLength={160}
               placeholder="Contoh: QS. Al-Kahfi ayat 1–20 atau Kajian Adab Bekerja"
-              className="w-full min-h-[46px] rounded-xl border border-slate-300 bg-white px-3.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors hover:border-slate-400 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 disabled:opacity-60"
+              className="w-full min-h-[46px] rounded-xl border border-slate-300 bg-white px-3.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors hover:border-slate-400 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:hover:border-slate-600 dark:focus:border-emerald-500"
             />
           </div>
         </div>
 
         {/* Bagian 2: Foto Dokumentasi (tanpa batas jumlah) */}
-        <div className="border-t border-slate-200 pt-5 space-y-3">
+        <div className="border-t border-slate-200 pt-5 space-y-3 dark:border-slate-800">
           <PhotoDropzone
             currentCount={photos.length}
             onSelectFiles={handleSelectFiles}
@@ -435,7 +435,7 @@ export function KeagamaanJournalForm({
                     type="button"
                     onClick={handleClearPhotos}
                     disabled={isSubmitting}
-                    className="min-h-[32px] rounded-lg px-2 text-xs font-medium text-slate-500 transition-colors hover:bg-slate-100 hover:text-red-700 disabled:opacity-40 cursor-pointer whitespace-nowrap"
+                    className="min-h-[32px] rounded-lg px-2 text-xs font-medium text-slate-500 transition-colors hover:bg-slate-100 hover:text-red-700 disabled:opacity-40 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-red-400 cursor-pointer whitespace-nowrap"
                   >
                     Hapus Semua Foto
                   </button>
@@ -444,7 +444,7 @@ export function KeagamaanJournalForm({
               <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-5">
                 {photos.map((photo, idx) => (
                   <div key={photo.id} className="space-y-1">
-                    <div className="relative aspect-square overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
+                    <div className="relative aspect-square overflow-hidden rounded-xl border border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-800">
                       <img
                         src={photo.previewUrl}
                         alt={`Dokumentasi kegiatan ${idx + 1}`}
@@ -461,7 +461,7 @@ export function KeagamaanJournalForm({
                         <X className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
                     </div>
-                    <p className="truncate text-center font-mono text-[11px] tabular-nums text-slate-500">
+                    <p className="truncate text-center font-mono text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
                       {formatFileSize(photo.file.size)}
                     </p>
                   </div>
@@ -472,23 +472,25 @@ export function KeagamaanJournalForm({
         </div>
 
         {/* Bagian 3: Tanggal & Jam Kegiatan */}
-        <div className="border-t border-slate-200 pt-5 space-y-3">
+        <div className="border-t border-slate-200 pt-5 space-y-3 dark:border-slate-800">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <span className="text-sm font-semibold text-slate-900">
+            <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">
               Waktu Pelaksanaan
             </span>
-            <span className="text-xs text-slate-500">
+            <span className="text-xs text-slate-500 dark:text-slate-400">
               {isReadingExif ? 'Membaca EXIF...' : timeSourceNote}
             </span>
           </div>
 
-          <p className="text-sm font-medium text-emerald-800">{hariTanggal}</p>
+          <p className="text-sm font-medium text-emerald-800 dark:text-emerald-400">
+            {hariTanggal}
+          </p>
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
               <label
                 htmlFor="keagamaan-date"
-                className="block text-xs font-medium text-slate-600"
+                className="block text-xs font-medium text-slate-600 dark:text-slate-300"
               >
                 Tanggal
               </label>
@@ -498,13 +500,13 @@ export function KeagamaanJournalForm({
                 value={tanggalISO}
                 onChange={(e) => handleDateChange(e.target.value)}
                 disabled={isSubmitting}
-                className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm font-mono tabular-nums text-slate-900 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20"
+                className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm font-mono tabular-nums text-slate-900 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:border-emerald-500"
               />
             </div>
             <div className="space-y-1">
               <label
                 htmlFor="keagamaan-time"
-                className="block text-xs font-medium text-slate-600"
+                className="block text-xs font-medium text-slate-600 dark:text-slate-300"
               >
                 Jam (24 Jam)
               </label>
@@ -514,20 +516,22 @@ export function KeagamaanJournalForm({
                 value={jam}
                 onChange={(e) => handleTimeChange(e.target.value)}
                 disabled={isSubmitting}
-                className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm font-mono tabular-nums text-slate-900 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20"
+                className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm font-mono tabular-nums text-slate-900 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:border-emerald-500"
               />
             </div>
           </div>
         </div>
 
         {/* Bagian 4: Catatan / Ringkasan */}
-        <div className="border-t border-slate-200 pt-5 space-y-1.5">
+        <div className="border-t border-slate-200 pt-5 space-y-1.5 dark:border-slate-800">
           <label
             htmlFor="catatan-keagamaan"
-            className="block text-sm font-semibold text-slate-900"
+            className="block text-sm font-semibold text-slate-900 dark:text-slate-100"
           >
             Catatan / Ringkasan{' '}
-            <span className="font-normal text-slate-500">(Opsional)</span>
+            <span className="font-normal text-slate-500 dark:text-slate-400">
+              (Opsional)
+            </span>
           </label>
           <textarea
             id="catatan-keagamaan"
@@ -537,19 +541,19 @@ export function KeagamaanJournalForm({
             disabled={isSubmitting}
             maxLength={400}
             placeholder="Tuliskan ringkasan singkat pelaksanaan kegiatan keagamaan di lokasi PKL..."
-            className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 transition-colors hover:border-slate-400 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 disabled:opacity-60 resize-none"
+            className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 transition-colors hover:border-slate-400 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:hover:border-slate-600 dark:focus:border-emerald-500 resize-none"
           />
         </div>
 
         {/* Pemberitahuan jika URL Web App belum diisi */}
         {!hasValidUrl && (
-          <div className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 dark:border-amber-900/60 dark:bg-amber-950/50 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-2.5">
               <AlertCircle
-                className="mt-0.5 h-4 w-4 shrink-0 text-amber-700"
+                className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400"
                 aria-hidden="true"
               />
-              <p className="text-xs leading-relaxed text-amber-900">
+              <p className="text-xs leading-relaxed text-amber-900 dark:text-amber-200">
                 URL Web App Google Apps Script belum diatur. Simpan URL tujuan
                 agar jurnal bisa terkirim ke Spreadsheet.
               </p>
@@ -557,7 +561,7 @@ export function KeagamaanJournalForm({
             <button
               type="button"
               onClick={onOpenSettings}
-              className="inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1.5 rounded-lg border border-amber-300 bg-white px-3 text-xs font-semibold text-amber-900 transition-colors hover:bg-amber-50 cursor-pointer whitespace-nowrap"
+              className="inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1.5 rounded-lg border border-amber-300 bg-white px-3 text-xs font-semibold text-amber-900 transition-colors hover:bg-amber-50 dark:border-amber-800 dark:bg-slate-900 dark:text-amber-200 dark:hover:bg-slate-800 cursor-pointer whitespace-nowrap"
             >
               <Settings2 className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Atur URL</span>
@@ -571,18 +575,18 @@ export function KeagamaanJournalForm({
             role={feedback.type === 'error' ? 'alert' : 'status'}
             className={`flex items-start gap-2.5 rounded-xl border p-3.5 ${
               feedback.type === 'success'
-                ? 'border-emerald-200 bg-emerald-50/70 text-emerald-950'
-                : 'border-red-200 bg-red-50/70 text-red-950'
+                ? 'border-emerald-200 bg-emerald-50/70 text-emerald-950 dark:border-emerald-800/70 dark:bg-emerald-950/50 dark:text-emerald-200'
+                : 'border-red-200 bg-red-50/70 text-red-950 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-200'
             }`}
           >
             {feedback.type === 'success' ? (
               <CheckCircle2
-                className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700"
+                className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400"
                 aria-hidden="true"
               />
             ) : (
               <AlertCircle
-                className="mt-0.5 h-4 w-4 shrink-0 text-red-600"
+                className="mt-0.5 h-4 w-4 shrink-0 text-red-600 dark:text-red-400"
                 aria-hidden="true"
               />
             )}
@@ -599,7 +603,7 @@ export function KeagamaanJournalForm({
         <button
           type="submit"
           disabled={isSubmitting || isReadingExif}
-          className="flex w-full min-h-[48px] items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 py-3 text-sm font-semibold text-white transition-all hover:bg-emerald-800 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 cursor-pointer whitespace-nowrap"
+          className="flex w-full min-h-[48px] items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 py-3 text-sm font-semibold text-white transition-all hover:bg-emerald-800 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 dark:focus-visible:ring-offset-slate-900 dark:disabled:bg-slate-800 dark:disabled:text-slate-500 cursor-pointer whitespace-nowrap"
         >
           {isSubmitting ? (
             <>

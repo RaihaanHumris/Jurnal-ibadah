@@ -366,7 +366,7 @@ export function SholatJournalForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6"
+      className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900 sm:p-6"
     >
       <div className="space-y-5">
         {/* Bagian 1: Upload / Kamera Multi-Foto (tanpa batas jumlah) */}
@@ -380,13 +380,13 @@ export function SholatJournalForm({
 
         {/* Bagian 2: Daftar Foto & Deteksi Waktu Otomatis */}
         {items.length > 0 && (
-          <div className="border-t border-slate-200 pt-5 space-y-4">
+          <div className="border-t border-slate-200 pt-5 space-y-4 dark:border-slate-800">
             <div className="flex items-center justify-between gap-2">
               <div>
-                <h2 className="text-sm font-semibold text-slate-900">
+                <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                   Hasil Deteksi Otomatis
                 </h2>
-                <p className="mt-0.5 text-xs tabular-nums text-slate-500">
+                <p className="mt-0.5 text-xs tabular-nums text-slate-500 dark:text-slate-400">
                   {items.length} foto siap diperiksa sebelum dikirim
                 </p>
               </div>
@@ -394,13 +394,13 @@ export function SholatJournalForm({
                 type="button"
                 onClick={handleClearAll}
                 disabled={isSubmitting}
-                className="min-h-[36px] rounded-lg px-2.5 text-xs font-medium text-slate-500 transition-colors hover:bg-slate-100 hover:text-red-700 disabled:opacity-40 cursor-pointer whitespace-nowrap"
+                className="min-h-[36px] rounded-lg px-2.5 text-xs font-medium text-slate-500 transition-colors hover:bg-slate-100 hover:text-red-700 disabled:opacity-40 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-red-400 cursor-pointer whitespace-nowrap"
               >
                 Hapus Semua
               </button>
             </div>
 
-            <div className="divide-y divide-slate-200">
+            <div className="divide-y divide-slate-200 dark:divide-slate-800">
               {items.map((item, idx) => (
                 <div
                   key={item.id}
@@ -408,7 +408,7 @@ export function SholatJournalForm({
                 >
                   {/* Baris Pratinjau Thumbnail + Info Waktu */}
                   <div className="flex items-start gap-3.5">
-                    <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
+                    <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-800">
                       <img
                         src={item.previewUrl}
                         alt={`Foto sholat ${idx + 1}`}
@@ -416,8 +416,8 @@ export function SholatJournalForm({
                         className="h-full w-full object-cover"
                       />
                       {item.isReadingExif && (
-                        <div className="absolute inset-0 flex items-center justify-center bg-white/80">
-                          <Loader2 className="h-4 w-4 animate-spin text-emerald-700" />
+                        <div className="absolute inset-0 flex items-center justify-center bg-white/80 dark:bg-slate-900/80">
+                          <Loader2 className="h-4 w-4 animate-spin text-emerald-700 dark:text-emerald-400" />
                         </div>
                       )}
                     </div>
@@ -426,16 +426,16 @@ export function SholatJournalForm({
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           {item.isReadingExif ? (
-                            <p className="text-xs font-medium text-slate-500">
+                            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
                               Membaca waktu EXIF foto #{idx + 1}...
                             </p>
                           ) : (
                             <>
-                              <p className="truncate text-sm font-semibold text-slate-900">
+                              <p className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">
                                 {item.hariTanggal}
                               </p>
-                              <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs text-slate-500">
-                                <span className="font-mono text-sm font-semibold tabular-nums text-emerald-700">
+                              <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs text-slate-500 dark:text-slate-400">
+                                <span className="font-mono text-sm font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
                                   {item.jam}
                                 </span>
                                 <span aria-hidden="true">·</span>
@@ -465,8 +465,8 @@ export function SholatJournalForm({
                             title="Koreksi tanggal & jam"
                             className={`flex h-9 w-9 items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/30 disabled:opacity-40 cursor-pointer ${
                               item.isEditingTime
-                                ? 'bg-emerald-50 text-emerald-700'
-                                : 'text-slate-400 hover:bg-slate-100 hover:text-slate-700'
+                                ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400'
+                                : 'text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:text-slate-500 dark:hover:bg-slate-800 dark:hover:text-slate-200'
                             }`}
                           >
                             <Pencil className="h-4 w-4" aria-hidden="true" />
@@ -477,7 +477,7 @@ export function SholatJournalForm({
                             disabled={isSubmitting}
                             aria-label={`Hapus foto ${idx + 1}`}
                             title="Hapus foto"
-                            className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600/30 disabled:opacity-40 cursor-pointer"
+                            className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600/30 disabled:opacity-40 dark:text-slate-500 dark:hover:bg-red-950/50 dark:hover:text-red-400 cursor-pointer"
                           >
                             <Trash2 className="h-4 w-4" aria-hidden="true" />
                           </button>
@@ -489,30 +489,32 @@ export function SholatJournalForm({
                         <div className="mt-1.5 flex items-center gap-1.5 text-xs font-medium">
                           {item.status === 'compressing' && (
                             <>
-                              <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-700" />
-                              <span className="text-slate-700">
+                              <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-700 dark:text-emerald-400" />
+                              <span className="text-slate-700 dark:text-slate-300">
                                 Mengompresi foto...
                               </span>
                             </>
                           )}
                           {item.status === 'sending' && (
                             <>
-                              <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-700" />
-                              <span className="text-emerald-800">
+                              <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-700 dark:text-emerald-400" />
+                              <span className="text-emerald-800 dark:text-emerald-300">
                                 Mengirim ke Google Sheet...
                               </span>
                             </>
                           )}
                           {item.status === 'sent' && (
                             <>
-                              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700" />
-                              <span className="text-emerald-700">Terkirim</span>
+                              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />
+                              <span className="text-emerald-700 dark:text-emerald-400">
+                                Terkirim
+                              </span>
                             </>
                           )}
                           {item.status === 'error' && (
                             <>
-                              <AlertCircle className="h-3.5 w-3.5 shrink-0 text-red-600" />
-                              <span className="text-red-700">
+                              <AlertCircle className="h-3.5 w-3.5 shrink-0 text-red-600 dark:text-red-400" />
+                              <span className="text-red-700 dark:text-red-300">
                                 {item.errorMessage || 'Gagal mengirim'}
                               </span>
                             </>
@@ -524,11 +526,11 @@ export function SholatJournalForm({
 
                   {/* Koreksi Tanggal & Jam (opsional saat diklik) */}
                   {item.isEditingTime && !item.isReadingExif && (
-                    <div className="grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-3">
+                    <div className="grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-3 dark:bg-slate-800/70">
                       <div className="space-y-1">
                         <label
                           htmlFor={`sholat-date-${item.id}`}
-                          className="block text-xs font-medium text-slate-600"
+                          className="block text-xs font-medium text-slate-600 dark:text-slate-300"
                         >
                           Tanggal
                         </label>
@@ -540,13 +542,13 @@ export function SholatJournalForm({
                             handleManualDateChange(item.id, e.target.value)
                           }
                           disabled={isSubmitting}
-                          className="w-full min-h-[42px] rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-mono tabular-nums text-slate-900 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20"
+                          className="w-full min-h-[42px] rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-mono tabular-nums text-slate-900 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-emerald-500"
                         />
                       </div>
                       <div className="space-y-1">
                         <label
                           htmlFor={`sholat-time-${item.id}`}
-                          className="block text-xs font-medium text-slate-600"
+                          className="block text-xs font-medium text-slate-600 dark:text-slate-300"
                         >
                           Jam (24 Jam)
                         </label>
@@ -558,7 +560,7 @@ export function SholatJournalForm({
                             handleManualTimeChange(item.id, e.target.value)
                           }
                           disabled={isSubmitting}
-                          className="w-full min-h-[42px] rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-mono tabular-nums text-slate-900 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20"
+                          className="w-full min-h-[42px] rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-mono tabular-nums text-slate-900 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-emerald-500"
                         />
                       </div>
                     </div>
@@ -571,11 +573,11 @@ export function SholatJournalForm({
                         <div className="flex items-baseline justify-between gap-1">
                           <label
                             htmlFor={`kategori-${item.id}`}
-                            className="text-xs font-semibold text-slate-700"
+                            className="text-xs font-semibold text-slate-700 dark:text-slate-300"
                           >
                             Waktu Sholat
                           </label>
-                          <span className="text-[11px] text-slate-400">
+                          <span className="text-[11px] text-slate-400 dark:text-slate-500">
                             {item.isManualCategory ? 'Manual' : 'Otomatis'}
                           </span>
                         </div>
@@ -590,7 +592,7 @@ export function SholatJournalForm({
                               )
                             }
                             disabled={isSubmitting}
-                            className="w-full min-h-[44px] appearance-none rounded-xl border border-slate-300 bg-white pl-3 pr-9 text-sm font-semibold text-slate-900 transition-colors hover:border-slate-400 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 disabled:opacity-60 cursor-pointer"
+                            className="w-full min-h-[44px] appearance-none rounded-xl border border-slate-300 bg-white pl-3 pr-9 text-sm font-semibold text-slate-900 transition-colors hover:border-slate-400 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-slate-600 dark:focus:border-emerald-500 cursor-pointer"
                           >
                             {WAKTU_SHOLAT_OPTIONS.map((opt) => (
                               <option key={opt.value} value={opt.value}>
@@ -599,7 +601,7 @@ export function SholatJournalForm({
                             ))}
                           </select>
                           <ChevronDown
-                            className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
+                            className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500 dark:text-slate-400"
                             aria-hidden="true"
                           />
                         </div>
@@ -608,10 +610,10 @@ export function SholatJournalForm({
                       <div className="space-y-1">
                         <label
                           htmlFor={`catatan-${item.id}`}
-                          className="block text-xs font-semibold text-slate-700"
+                          className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
                         >
                           Catatan{' '}
-                          <span className="font-normal text-slate-400">
+                          <span className="font-normal text-slate-400 dark:text-slate-500">
                             (Opsional)
                           </span>
                         </label>
@@ -628,7 +630,7 @@ export function SholatJournalForm({
                           disabled={isSubmitting}
                           maxLength={200}
                           placeholder="Contoh: Berjamaah di masjid"
-                          className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 transition-colors hover:border-slate-400 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 disabled:opacity-60"
+                          className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 transition-colors hover:border-slate-400 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:hover:border-slate-600 dark:focus:border-emerald-500"
                         />
                       </div>
                     </div>
@@ -641,13 +643,13 @@ export function SholatJournalForm({
 
         {/* Pemberitahuan jika URL Web App belum diisi */}
         {!hasValidUrl && (
-          <div className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 dark:border-amber-900/60 dark:bg-amber-950/50 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-2.5">
               <AlertCircle
-                className="mt-0.5 h-4 w-4 shrink-0 text-amber-700"
+                className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400"
                 aria-hidden="true"
               />
-              <p className="text-xs leading-relaxed text-amber-900">
+              <p className="text-xs leading-relaxed text-amber-900 dark:text-amber-200">
                 URL Web App Google Apps Script belum diatur. Simpan URL tujuan
                 agar jurnal bisa terkirim ke Spreadsheet.
               </p>
@@ -655,7 +657,7 @@ export function SholatJournalForm({
             <button
               type="button"
               onClick={onOpenSettings}
-              className="inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1.5 rounded-lg border border-amber-300 bg-white px-3 text-xs font-semibold text-amber-900 transition-colors hover:bg-amber-50 cursor-pointer whitespace-nowrap"
+              className="inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1.5 rounded-lg border border-amber-300 bg-white px-3 text-xs font-semibold text-amber-900 transition-colors hover:bg-amber-50 dark:border-amber-800 dark:bg-slate-900 dark:text-amber-200 dark:hover:bg-slate-800 cursor-pointer whitespace-nowrap"
             >
               <Settings2 className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Atur URL</span>
@@ -669,18 +671,18 @@ export function SholatJournalForm({
             role={feedback.type === 'error' ? 'alert' : 'status'}
             className={`flex items-start gap-2.5 rounded-xl border p-3.5 ${
               feedback.type === 'success'
-                ? 'border-emerald-200 bg-emerald-50/70 text-emerald-950'
-                : 'border-red-200 bg-red-50/70 text-red-950'
+                ? 'border-emerald-200 bg-emerald-50/70 text-emerald-950 dark:border-emerald-800/70 dark:bg-emerald-950/50 dark:text-emerald-200'
+                : 'border-red-200 bg-red-50/70 text-red-950 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-200'
             }`}
           >
             {feedback.type === 'success' ? (
               <CheckCircle2
-                className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700"
+                className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400"
                 aria-hidden="true"
               />
             ) : (
               <AlertCircle
-                className="mt-0.5 h-4 w-4 shrink-0 text-red-600"
+                className="mt-0.5 h-4 w-4 shrink-0 text-red-600 dark:text-red-400"
                 aria-hidden="true"
               />
             )}
@@ -697,7 +699,7 @@ export function SholatJournalForm({
         <button
           type="submit"
           disabled={isSubmitting || isAnyReadingExif || pendingCount === 0}
-          className="flex w-full min-h-[48px] items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 py-3 text-sm font-semibold text-white transition-all hover:bg-emerald-800 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 cursor-pointer whitespace-nowrap"
+          className="flex w-full min-h-[48px] items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 py-3 text-sm font-semibold text-white transition-all hover:bg-emerald-800 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 dark:focus-visible:ring-offset-slate-900 dark:disabled:bg-slate-800 dark:disabled:text-slate-500 cursor-pointer whitespace-nowrap"
         >
           {isSubmitting ? (
             <>

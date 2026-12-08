@@ -5,9 +5,11 @@ import {
   Fingerprint,
   KeyRound,
   Loader2,
+  Moon,
   RefreshCw,
   ScanFace,
   ShieldCheck,
+  Sun,
 } from 'lucide-react';
 import {
   averageFaceVectors,
@@ -24,6 +26,8 @@ import {
 interface FaceLockScreenProps {
   config: FaceAuthConfig;
   mode?: 'unlock' | 'enroll';
+  isDark?: boolean;
+  onToggleTheme?: () => void;
   onUnlock: (updatedConfig?: FaceAuthConfig) => void;
   onSkipWithoutLock?: () => void;
   onCancelEnroll?: () => void;
@@ -40,6 +44,8 @@ type ScannerPhase =
 export function FaceLockScreen({
   config,
   mode = 'unlock',
+  isDark = false,
+  onToggleTheme,
   onUnlock,
   onSkipWithoutLock,
   onCancelEnroll,
@@ -49,7 +55,8 @@ export function FaceLockScreen({
   const streamRef = useRef<MediaStream | null>(null);
 
   const isEnrolled =
-    mode !== 'enroll' && Boolean(config.faceDescriptor && config.faceDescriptor.length > 0);
+    mode !== 'enroll' &&
+    Boolean(config.faceDescriptor && config.faceDescriptor.length > 0);
 
   const [phase, setPhase] = useState<ScannerPhase>('starting');
   const [statusMessage, setStatusMessage] = useState(
@@ -61,7 +68,6 @@ export function FaceLockScreen({
   const [biometricAvailable, setBiometricAvailable] = useState(false);
   const [isBiometricBusy, setIsBiometricBusy] = useState(false);
 
-  // PIN cadangan
   const [showPinInput, setShowPinInput] = useState(false);
   const [pinValue, setPinValue] = useState('');
   const [setupPin, setSetupPin] = useState('');
@@ -175,7 +181,6 @@ export function FaceLockScreen({
     const capturedDescriptor = averageFaceVectors(samples);
 
     if (!isEnrolled) {
-      // Pendaftaran wajah baru
       const trimmedPin = setupPin.trim();
       const hashedPin =
         trimmedPin.length >= 4 ? await hashPin(trimmedPin) : config.pinHash;
@@ -199,13 +204,11 @@ export function FaceLockScreen({
       return;
     }
 
-    // Verifikasi terhadap deskriptor wajah yang tersimpan
     const similarity = cosineSimilarity(
       capturedDescriptor,
       config.faceDescriptor ?? []
     );
 
-    // Threshold 0.72 menjaga keseimbangan akurat & tetap nyaman saat pencahayaan berganti
     if (similarity >= 0.72) {
       setScanProgress(100);
       setPhase('verified');
@@ -223,7 +226,6 @@ export function FaceLockScreen({
     }
   }, [config, isEnrolled, onUnlock, phase, setupPin, stopCamera]);
 
-  // Mulai pemindaian otomatis begitu kamera depan siap pada mode unlock (wajah sudah terdaftar)
   useEffect(() => {
     if (isEnrolled && phase === 'ready') {
       const timer = window.setTimeout(() => {
@@ -290,30 +292,44 @@ export function FaceLockScreen({
     onUnlock(resetConfig);
   };
 
-  // Hitung stroke-dashoffset lingkaran progres SVG
   const ringRadius = 106;
   const ringCircumference = 2 * Math.PI * ringRadius;
   const ringOffset =
     ringCircumference - (scanProgress / 100) * ringCircumference;
 
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center px-4 py-8">
+    <div className="relative flex min-h-dvh flex-col items-center justify-center px-4 py-8">
       <canvas ref={scratchCanvasRef} className="hidden" />
 
-      <div className="w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-6">
+      {onToggleTheme && (
+        <button
+          type="button"
+          onClick={onToggleTheme}
+          aria-label={isDark ? 'Ubah ke Mode Terang' : 'Ubah ke Mode Gelap'}
+          className="fixed right-4 top-4 flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+        >
+          {isDark ? (
+            <Sun className="h-4 w-4" aria-hidden="true" />
+          ) : (
+            <Moon className="h-4 w-4" aria-hidden="true" />
+          )}
+        </button>
+      )}
+
+      <div className="w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
         {/* Identitas Aplikasi */}
         <div className="text-center">
           <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-700 text-white">
             <ShieldCheck className="h-6 w-6" aria-hidden="true" />
           </div>
-          <h1 className="text-lg font-bold tracking-tight text-slate-900">
+          <h1 className="text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100">
             {mode === 'enroll'
               ? 'Daftar Ulang Wajah'
               : isEnrolled
                 ? 'Verifikasi Wajah'
                 : 'Keamanan Buka Aplikasi'}
           </h1>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
             Jurnal Ibadah PKL · MAK Negeri Ende
           </p>
         </div>
@@ -321,7 +337,6 @@ export function FaceLockScreen({
         {/* Bingkai Pemindai Wajah Melingkar */}
         <div className="mt-6 flex flex-col items-center">
           <div className="relative flex h-56 w-56 items-center justify-center">
-            {/* Cincin Progres SVG */}
             <svg
               viewBox="0 0 224 224"
               className="pointer-events-none absolute inset-0 h-full w-full -rotate-90"
@@ -332,7 +347,7 @@ export function FaceLockScreen({
                 cy="112"
                 r={ringRadius}
                 fill="none"
-                stroke="#e2e8f0"
+                className="stroke-slate-200 dark:stroke-slate-800"
                 strokeWidth="5"
               />
               <circle
@@ -340,13 +355,7 @@ export function FaceLockScreen({
                 cy="112"
                 r={ringRadius}
                 fill="none"
-                stroke={
-                  phase === 'mismatch'
-                    ? '#dc2626'
-                    : phase === 'verified'
-                      ? '#047857'
-                      : '#047857'
-                }
+                stroke={phase === 'mismatch' ? '#dc2626' : '#059669'}
                 strokeWidth="5"
                 strokeLinecap="round"
                 strokeDasharray={ringCircumference}
@@ -355,8 +364,7 @@ export function FaceLockScreen({
               />
             </svg>
 
-            {/* Video Kamera Depan */}
-            <div className="relative h-48 w-48 overflow-hidden rounded-full border border-slate-200 bg-slate-950">
+            <div className="relative h-48 w-48 overflow-hidden rounded-full border border-slate-200 bg-slate-950 dark:border-slate-800">
               <video
                 ref={videoRef}
                 autoPlay
@@ -369,7 +377,6 @@ export function FaceLockScreen({
                 }`}
               />
 
-              {/* Garis Panduan Oval Wajah */}
               {phase !== 'camera-error' &&
                 phase !== 'starting' &&
                 phase !== 'verified' && (
@@ -414,10 +421,10 @@ export function FaceLockScreen({
             role={phase === 'mismatch' ? 'alert' : 'status'}
             className={`mt-4 text-center text-xs leading-relaxed ${
               phase === 'mismatch'
-                ? 'font-medium text-red-700'
+                ? 'font-medium text-red-700 dark:text-red-400'
                 : phase === 'verified'
-                  ? 'font-semibold text-emerald-700'
-                  : 'text-slate-600'
+                  ? 'font-semibold text-emerald-700 dark:text-emerald-400'
+                  : 'text-slate-600 dark:text-slate-300'
             }`}
           >
             {statusMessage}
@@ -429,10 +436,12 @@ export function FaceLockScreen({
           <div className="mt-4 space-y-1">
             <label
               htmlFor="setup-backup-pin"
-              className="block text-xs font-semibold text-slate-700"
+              className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
             >
               PIN Cadangan 4–6 Digit{' '}
-              <span className="font-normal text-slate-400">(Opsional)</span>
+              <span className="font-normal text-slate-400 dark:text-slate-500">
+                (Opsional)
+              </span>
             </label>
             <input
               id="setup-backup-pin"
@@ -444,7 +453,7 @@ export function FaceLockScreen({
                 setSetupPin(e.target.value.replace(/[^0-9]/g, ''))
               }
               placeholder="Contoh: 1234"
-              className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3.5 text-center font-mono text-sm tracking-[0.35em] text-slate-900 placeholder:tracking-normal placeholder:text-slate-400 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20"
+              className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3.5 text-center font-mono text-sm tracking-[0.35em] text-slate-900 placeholder:tracking-normal placeholder:text-slate-400 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500"
             />
           </div>
         )}
@@ -462,12 +471,12 @@ export function FaceLockScreen({
                 setPinError(null);
               }}
               placeholder="Masukkan PIN cadangan"
-              className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3.5 text-center font-mono text-sm tracking-[0.35em] text-slate-900 placeholder:tracking-normal focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20"
+              className="w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3.5 text-center font-mono text-sm tracking-[0.35em] text-slate-900 placeholder:tracking-normal focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
             />
             <button
               type="submit"
               disabled={pinValue.length < 4}
-              className="w-full min-h-[44px] rounded-xl bg-slate-900 text-sm font-semibold text-white transition-colors hover:bg-slate-800 disabled:bg-slate-200 disabled:text-slate-500 cursor-pointer"
+              className="w-full min-h-[44px] rounded-xl bg-slate-900 text-sm font-semibold text-white transition-colors hover:bg-slate-800 disabled:bg-slate-200 disabled:text-slate-500 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white dark:disabled:bg-slate-800 dark:disabled:text-slate-500 cursor-pointer"
             >
               Buka dengan PIN
             </button>
@@ -475,7 +484,7 @@ export function FaceLockScreen({
         )}
 
         {pinError && (
-          <p className="mt-3 text-center text-xs font-medium text-red-700">
+          <p className="mt-3 text-center text-xs font-medium text-red-700 dark:text-red-400">
             {pinError}
           </p>
         )}
@@ -491,7 +500,7 @@ export function FaceLockScreen({
               phase === 'verified' ||
               phase === 'camera-error'
             }
-            className="flex w-full min-h-[48px] items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white transition-colors hover:bg-emerald-800 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 cursor-pointer whitespace-nowrap"
+            className="flex w-full min-h-[48px] items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white transition-colors hover:bg-emerald-800 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 dark:disabled:bg-slate-800 dark:disabled:text-slate-500 cursor-pointer whitespace-nowrap"
           >
             {phase === 'scanning' ? (
               <>
@@ -513,13 +522,13 @@ export function FaceLockScreen({
               type="button"
               onClick={() => void handleBiometricAuth()}
               disabled={isBiometricBusy}
-              className="flex w-full min-h-[46px] items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-50 cursor-pointer whitespace-nowrap"
+              className="flex w-full min-h-[46px] items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 cursor-pointer whitespace-nowrap"
             >
               {isBiometricBusy ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
               ) : (
                 <Fingerprint
-                  className="h-4 w-4 text-emerald-700"
+                  className="h-4 w-4 text-emerald-700 dark:text-emerald-400"
                   aria-hidden="true"
                 />
               )}
@@ -535,7 +544,7 @@ export function FaceLockScreen({
             <button
               type="button"
               onClick={() => setShowPinInput((prev) => !prev)}
-              className="flex w-full min-h-[42px] items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
+              className="flex w-full min-h-[42px] items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-slate-100 cursor-pointer"
             >
               <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
               <span>
@@ -551,7 +560,7 @@ export function FaceLockScreen({
                 stopCamera();
                 onCancelEnroll();
               }}
-              className="w-full min-h-[42px] rounded-xl px-3 text-xs font-semibold text-slate-500 hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
+              className="w-full min-h-[42px] rounded-xl px-3 text-xs font-semibold text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100 cursor-pointer"
             >
               Batal
             </button>
@@ -564,7 +573,7 @@ export function FaceLockScreen({
                 stopCamera();
                 onSkipWithoutLock();
               }}
-              className="w-full min-h-[42px] rounded-xl px-3 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-800 cursor-pointer"
+              className="w-full min-h-[42px] rounded-xl px-3 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200 cursor-pointer"
             >
               Lewati untuk Sekarang
             </button>
@@ -576,7 +585,7 @@ export function FaceLockScreen({
                 <button
                   type="button"
                   onClick={() => setConfirmReset(true)}
-                  className="text-[11px] font-medium text-slate-400 hover:text-slate-700 cursor-pointer"
+                  className="text-[11px] font-medium text-slate-400 hover:text-slate-700 dark:text-slate-500 dark:hover:text-slate-300 cursor-pointer"
                 >
                   Wajah sulit terbaca? Reset kunci wajah
                 </button>
@@ -592,7 +601,7 @@ export function FaceLockScreen({
                   <button
                     type="button"
                     onClick={() => setConfirmReset(false)}
-                    className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 cursor-pointer"
+                    className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
                   >
                     Batal
                   </button>

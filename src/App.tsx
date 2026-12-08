@@ -5,9 +5,11 @@ import {
   CheckSquare,
   History,
   Lock,
+  Moon,
   ScanFace,
   Settings2,
   ShieldCheck,
+  Sun,
 } from 'lucide-react';
 import { AppsScriptSettingsModal } from './components/AppsScriptSettingsModal';
 import { FaceLockScreen } from './components/FaceLockScreen';
@@ -19,6 +21,7 @@ import { PWAInstallButton } from './components/PWAInstallButton';
 import { ReminderPanel } from './components/ReminderPanel';
 import { SholatJournalForm } from './components/SholatJournalForm';
 import { SubmissionHistory } from './components/SubmissionHistory';
+import { useTheme } from './hooks/useTheme';
 import type {
   CameraTimeOverride,
   JournalHistoryEntry,
@@ -69,6 +72,8 @@ function getCurrentNotificationPermission():
 }
 
 export default function App() {
+  const { isDark, toggleTheme } = useTheme();
+
   const [activeTab, setActiveTab] = useState<JournalTab>('kamera');
   const [scriptUrl, setScriptUrl] = useState<string>(() => loadAppsScriptUrl());
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -129,7 +134,6 @@ export default function App() {
         const result = await fetchRemindersFromAppsScript(scriptUrl);
         setReminders(result);
 
-        // Kirim notifikasi lokal otomatis jika aktif dan ada hari/sholat belum diisi
         if (
           options?.notifyIfMissing &&
           notificationsEnabled &&
@@ -319,6 +323,8 @@ export default function App() {
       <FaceLockScreen
         config={faceConfig}
         mode={isEnrollingFace ? 'enroll' : 'unlock'}
+        isDark={isDark}
+        onToggleTheme={toggleTheme}
         onUnlock={handleUnlockApp}
         onSkipWithoutLock={handleSkipLockForNow}
         onCancelEnroll={() => setIsEnrollingFace(false)}
@@ -331,17 +337,17 @@ export default function App() {
   return (
     <div className="min-h-dvh pb-24">
       {/* Compact Native Sticky Top App Bar */}
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/92 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/92 backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/90">
         <div className="mx-auto flex h-14 max-w-xl items-center justify-between gap-2 px-4">
           <div className="flex min-w-0 items-center gap-2.5">
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-700 text-white">
               <Camera className="h-4 w-4" aria-hidden="true" />
             </div>
             <div className="min-w-0">
-              <h1 className="truncate text-sm font-bold leading-tight text-slate-900 sm:text-base">
+              <h1 className="truncate text-sm font-bold leading-tight text-slate-900 dark:text-slate-100 sm:text-base">
                 Jurnal Ibadah PKL
               </h1>
-              <p className="truncate text-[11px] font-medium leading-tight text-slate-500">
+              <p className="truncate text-[11px] font-medium leading-tight text-slate-500 dark:text-slate-400">
                 MAK Negeri Ende · Hajra, S.Pd
               </p>
             </div>
@@ -352,10 +358,26 @@ export default function App() {
 
             <button
               type="button"
+              onClick={toggleTheme}
+              aria-label={
+                isDark ? 'Ubah ke Mode Terang' : 'Ubah ke Mode Gelap'
+              }
+              title={isDark ? 'Mode Terang' : 'Mode Gelap'}
+              className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 transition-colors hover:bg-slate-50 hover:text-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/30 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-emerald-400 cursor-pointer"
+            >
+              {isDark ? (
+                <Sun className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Moon className="h-4 w-4" aria-hidden="true" />
+              )}
+            </button>
+
+            <button
+              type="button"
               onClick={handleManualLockNow}
               aria-label="Kunci aplikasi dengan verifikasi wajah"
               title="Kunci dengan Wajah"
-              className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 transition-colors hover:bg-slate-50 hover:text-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/30 cursor-pointer"
+              className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 transition-colors hover:bg-slate-50 hover:text-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/30 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-emerald-400 cursor-pointer"
             >
               <ScanFace className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -367,8 +389,8 @@ export default function App() {
               title="Pengaturan URL Google Apps Script"
               className={`flex h-10 w-10 items-center justify-center rounded-xl border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/30 cursor-pointer ${
                 urlConfigured
-                  ? 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-emerald-700'
-                  : 'border-emerald-700/40 bg-emerald-50 text-emerald-800'
+                  ? 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-emerald-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-emerald-400'
+                  : 'border-emerald-700/40 bg-emerald-50 text-emerald-800 dark:border-emerald-500/40 dark:bg-emerald-950/60 dark:text-emerald-300'
               }`}
             >
               <Settings2 className="h-4 w-4" aria-hidden="true" />
@@ -401,7 +423,7 @@ export default function App() {
         {activeTab === 'kamera' && (
           <section
             ref={cameraSectionRef}
-            className="scroll-mt-16 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5"
+            className="scroll-mt-16 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 sm:p-5"
           >
             <LiveCameraPanel
               mode="standalone"
@@ -436,18 +458,59 @@ export default function App() {
 
         {activeTab === 'riwayat' && (
           <div className="space-y-4">
+            {/* Pengaturan Tampilan Tema Terang / Gelap */}
+            <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-emerald-400">
+                    {isDark ? (
+                      <Moon className="h-5 w-5" aria-hidden="true" />
+                    ) : (
+                      <Sun className="h-5 w-5" aria-hidden="true" />
+                    )}
+                  </div>
+                  <div>
+                    <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                      Tampilan Mode Gelap (Dark Mode)
+                    </h2>
+                    <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                      {isDark
+                        ? 'Mode Gelap aktif — nyaman di malam hari'
+                        : 'Mode Terang aktif — putih bersih & tegas'}
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={isDark}
+                  onClick={toggleTheme}
+                  className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/40 cursor-pointer ${
+                    isDark ? 'bg-emerald-600' : 'bg-slate-200'
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-5 w-5 transform rounded-full bg-white transition-transform ${
+                      isDark ? 'translate-x-6' : 'translate-x-1'
+                    }`}
+                  />
+                </button>
+              </div>
+            </section>
+
             {/* Pengaturan Keamanan Verifikasi Wajah & Aplikasi */}
-            <section className="rounded-2xl border border-slate-200 bg-white p-5">
+            <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-start gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-400">
                     <ShieldCheck className="h-5 w-5" aria-hidden="true" />
                   </div>
                   <div>
-                    <h2 className="text-sm font-semibold text-slate-900">
+                    <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                       Verifikasi Wajah saat Buka Aplikasi
                     </h2>
-                    <p className="mt-0.5 text-xs leading-relaxed text-slate-500">
+                    <p className="mt-0.5 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
                       {faceConfig.enabled
                         ? faceConfig.faceDescriptor || faceConfig.webAuthnCredId
                           ? 'Aktif · Wajah / biometrik terdaftar di perangkat ini'
@@ -463,7 +526,9 @@ export default function App() {
                   aria-checked={faceConfig.enabled}
                   onClick={handleToggleFaceLock}
                   className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/40 cursor-pointer ${
-                    faceConfig.enabled ? 'bg-emerald-700' : 'bg-slate-200'
+                    faceConfig.enabled
+                      ? 'bg-emerald-700 dark:bg-emerald-600'
+                      : 'bg-slate-200 dark:bg-slate-700'
                   }`}
                 >
                   <span
@@ -474,11 +539,11 @@ export default function App() {
                 </button>
               </div>
 
-              <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-200 pt-3.5">
+              <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-200 pt-3.5 dark:border-slate-800">
                 <button
                   type="button"
                   onClick={() => setIsEnrollingFace(true)}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 hover:text-emerald-700 cursor-pointer whitespace-nowrap"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 dark:hover:text-emerald-400 cursor-pointer whitespace-nowrap"
                 >
                   <ScanFace className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>
@@ -491,7 +556,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={handleManualLockNow}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 hover:text-emerald-700 cursor-pointer whitespace-nowrap"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 dark:hover:text-emerald-400 cursor-pointer whitespace-nowrap"
                 >
                   <Lock className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Kunci Sekarang</span>
@@ -500,7 +565,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setIsSettingsOpen(true)}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 hover:text-emerald-700 cursor-pointer whitespace-nowrap"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 dark:hover:text-emerald-400 cursor-pointer whitespace-nowrap"
                 >
                   <Settings2 className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>URL Apps Script</span>
@@ -516,11 +581,11 @@ export default function App() {
                 onClearAll={handleClearHistory}
               />
             ) : (
-              <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center">
-                <p className="text-sm font-semibold text-slate-900">
+              <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-slate-900">
+                <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                   Belum ada riwayat pengiriman
                 </p>
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                   Foto jurnal yang berhasil terkirim ke Google Sheet akan tampil
                   di sini.
                 </p>
@@ -533,7 +598,7 @@ export default function App() {
       {/* Fixed Native Bottom Tab Bar (Thumb Reach Zone) */}
       <nav
         aria-label="Navigasi Utama"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur-md pb-[env(safe-area-inset-bottom)]"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur-md pb-[env(safe-area-inset-bottom)] dark:border-slate-800 dark:bg-slate-950/95"
       >
         <div
           role="tablist"
@@ -546,14 +611,14 @@ export default function App() {
             onClick={() => setActiveTab('kamera')}
             className={`relative flex h-full flex-col items-center justify-center gap-1 transition-colors cursor-pointer ${
               activeTab === 'kamera'
-                ? 'text-emerald-700'
-                : 'text-slate-500 hover:text-slate-900'
+                ? 'text-emerald-700 dark:text-emerald-400'
+                : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
             }`}
           >
             {activeTab === 'kamera' && (
               <span
                 aria-hidden="true"
-                className="absolute top-0 h-0.5 w-10 rounded-full bg-emerald-700"
+                className="absolute top-0 h-0.5 w-10 rounded-full bg-emerald-700 dark:bg-emerald-400"
               />
             )}
             <Camera className="h-5 w-5" aria-hidden="true" />
@@ -569,14 +634,14 @@ export default function App() {
             onClick={() => setActiveTab('sholat')}
             className={`relative flex h-full flex-col items-center justify-center gap-1 transition-colors cursor-pointer ${
               activeTab === 'sholat'
-                ? 'text-emerald-700'
-                : 'text-slate-500 hover:text-slate-900'
+                ? 'text-emerald-700 dark:text-emerald-400'
+                : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
             }`}
           >
             {activeTab === 'sholat' && (
               <span
                 aria-hidden="true"
-                className="absolute top-0 h-0.5 w-10 rounded-full bg-emerald-700"
+                className="absolute top-0 h-0.5 w-10 rounded-full bg-emerald-700 dark:bg-emerald-400"
               />
             )}
             <div className="relative">
@@ -599,14 +664,14 @@ export default function App() {
             onClick={() => setActiveTab('keagamaan')}
             className={`relative flex h-full flex-col items-center justify-center gap-1 transition-colors cursor-pointer ${
               activeTab === 'keagamaan'
-                ? 'text-emerald-700'
-                : 'text-slate-500 hover:text-slate-900'
+                ? 'text-emerald-700 dark:text-emerald-400'
+                : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
             }`}
           >
             {activeTab === 'keagamaan' && (
               <span
                 aria-hidden="true"
-                className="absolute top-0 h-0.5 w-10 rounded-full bg-emerald-700"
+                className="absolute top-0 h-0.5 w-10 rounded-full bg-emerald-700 dark:bg-emerald-400"
               />
             )}
             <BookOpen className="h-5 w-5" aria-hidden="true" />
@@ -622,14 +687,14 @@ export default function App() {
             onClick={() => setActiveTab('riwayat')}
             className={`relative flex h-full flex-col items-center justify-center gap-1 transition-colors cursor-pointer ${
               activeTab === 'riwayat'
-                ? 'text-emerald-700'
-                : 'text-slate-500 hover:text-slate-900'
+                ? 'text-emerald-700 dark:text-emerald-400'
+                : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
             }`}
           >
             {activeTab === 'riwayat' && (
               <span
                 aria-hidden="true"
-                className="absolute top-0 h-0.5 w-10 rounded-full bg-emerald-700"
+                className="absolute top-0 h-0.5 w-10 rounded-full bg-emerald-700 dark:bg-emerald-400"
               />
             )}
             <History className="h-5 w-5" aria-hidden="true" />
