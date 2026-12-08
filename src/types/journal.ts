@@ -89,3 +89,16 @@ export interface JournalHistoryEntry {
   hasPhoto: boolean;
   submittedAt: string;
 }
+
+export interface MissingPrayerDay {
+  no: string;
+  hariTanggal: string;
+  belumDiisi: string[];
+}
+
+export interface RemindersResponse {
+  status: string;
+  checkedAt: string;
+  totalHariBelumLengkap: number;
+  missingList: MissingPrayerDay[];
+}

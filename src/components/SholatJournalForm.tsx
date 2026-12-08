@@ -34,6 +34,7 @@ interface SholatJournalFormProps {
   scriptUrl: string;
   onOpenSettings: () => void;
   onSuccessSubmit: (entry: JournalHistoryEntry) => void;
+  onUploadBatchComplete?: () => void;
   incomingFiles?: File[];
   onConsumeIncomingFiles?: () => void;
 }
@@ -61,6 +62,7 @@ export function SholatJournalForm({
   scriptUrl,
   onOpenSettings,
   onSuccessSubmit,
+  onUploadBatchComplete,
   incomingFiles,
   onConsumeIncomingFiles,
 }: SholatJournalFormProps) {
@@ -308,6 +310,10 @@ export function SholatJournalForm({
 
     setIsSubmitting(false);
     setProgressLabel('');
+
+    if (succeededIds.size > 0) {
+      onUploadBatchComplete?.();
+    }
 
     const failedCount = total - succeededIds.size;
 

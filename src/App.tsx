@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   BookOpen,
   Camera,
@@ -16,9 +16,16 @@ import { LiveCameraPanel } from './components/LiveCameraPanel';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { PrayerClockBoard } from './components/PrayerClockBoard';
 import { PWAInstallButton } from './components/PWAInstallButton';
+import { ReminderPanel } from './components/ReminderPanel';
 import { SholatJournalForm } from './components/SholatJournalForm';
 import { SubmissionHistory } from './components/SubmissionHistory';
-import type { JournalHistoryEntry, JournalTab } from './types/journal';
+import type {
+  JournalHistoryEntry,
+  JournalTab,
+  RemindersResponse,
+  WaktuSholat,
+} from './types/journal';
+import { detectWaktuSholatFromDate } from './utils/exifAndTime';
 import {
   isSessionUnlocked,
   loadFaceAuthConfig,
@@ -29,12 +36,33 @@ import {
 import {
   addJournalHistoryEntry,
   clearJournalHistory,
+  fetchRemindersFromAppsScript,
+  isNotificationApiSupported,
   isValidAppsScriptUrl,
   loadAppsScriptUrl,
+  loadCachedReminders,
   loadJournalHistory,
+  loadNotificationsEnabled,
   removeJournalHistoryEntry,
   saveAppsScriptUrl,
+  saveNotificationsEnabled,
+  sendBrowserNotification,
 } from './utils/storageAndApi';
+
+const WAJIB_PRAYERS: WaktuSholat[] = [
+  'Subuh',
+  'Dzuhur',
+  'Ashar',
+  'Maghrib',
+  'Isya',
+];
+
+function getCurrentNotificationPermission():
+  | NotificationPermission
+  | 'unsupported' {
+  if (!isNotificationApiSupported()) return 'unsupported';
+  return Notification.permission;
+}
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<JournalTab>('kamera');
@@ -44,6 +72,26 @@ export default function App() {
   const [history, setHistory] = useState<JournalHistoryEntry[]>(() =>
     loadJournalHistory()
   );
+
+  // State Pengingat & Sinkronisasi Google Docs (GET)
+  const [reminders, setReminders] = useState<RemindersResponse | null>(() =>
+    loadCachedReminders()
+  );
+  const [isLoadingReminders, setIsLoadingReminders] = useState(false);
+  const [remindersError, setRemindersError] = useState<string | null>(null);
+
+  // State Notifikasi Otomatis Browser / PWA
+  const [notificationsEnabled, setNotificationsEnabled] = useState<boolean>(() =>
+    loadNotificationsEnabled()
+  );
+  const [notificationPermission, setNotificationPermission] = useState<
+    NotificationPermission | 'unsupported'
+  >(() => getCurrentNotificationPermission());
+
+  const lastNotifiedPrayerRef = useRef<WaktuSholat>(
+    detectWaktuSholatFromDate(new Date())
+  );
+  const hasSentInitialDocsNotifRef = useRef(false);
 
   // State Verifikasi Wajah saat membuka aplikasi
   const [faceConfig, setFaceConfig] = useState<FaceAuthConfig>(() =>
@@ -57,6 +105,120 @@ export default function App() {
   const [isEnrollingFace, setIsEnrollingFace] = useState(false);
 
   const urlConfigured = isValidAppsScriptUrl(scriptUrl);
+
+  const fetchReminders = useCallback(
+    async (options?: { notifyIfMissing?: boolean }) => {
+      if (!isValidAppsScriptUrl(scriptUrl)) {
+        setRemindersError(
+          'URL Google Apps Script belum diatur untuk pengecekan Docs.'
+        );
+        return;
+      }
+
+      setIsLoadingReminders(true);
+      setRemindersError(null);
+
+      try {
+        const result = await fetchRemindersFromAppsScript(scriptUrl);
+        setReminders(result);
+
+        // Kirim notifikasi lokal otomatis jika aktif dan ada hari/sholat belum diisi
+        if (
+          options?.notifyIfMissing &&
+          notificationsEnabled &&
+          isNotificationApiSupported() &&
+          Notification.permission === 'granted' &&
+          result.totalHariBelumLengkap > 0 &&
+          result.missingList.length > 0
+        ) {
+          const first = result.missingList[0];
+          const extra =
+            result.totalHariBelumLengkap > 1
+              ? ` dan ${result.totalHariBelumLengkap - 1} hari lainnya`
+              : '';
+          void sendBrowserNotification(
+            `${result.totalHariBelumLengkap} Hari Jurnal Sholat Belum Lengkap`,
+            `${first.hariTanggal} belum diisi: ${first.belumDiisi.join(', ')}${extra}.`,
+            'jurnal-pkl-docs-reminder'
+          );
+        }
+      } catch (err) {
+        setRemindersError(
+          err instanceof Error
+            ? err.message
+            : 'Gagal menyinkronkan data pengingat dari Google Docs.'
+        );
+      } finally {
+        setIsLoadingReminders(false);
+      }
+    },
+    [scriptUrl, notificationsEnabled]
+  );
+
+  // 1. Jalankan fetchReminders otomatis saat aplikasi pertama kali dibuka / URL berubah
+  useEffect(() => {
+    if (!urlConfigured) return;
+    const shouldNotify = !hasSentInitialDocsNotifRef.current;
+    hasSentInitialDocsNotifRef.current = true;
+    void fetchReminders({ notifyIfMissing: shouldNotify });
+  }, [urlConfigured, fetchReminders]);
+
+  // 2. Pengingat otomatis saat jam masuk ke waktu sholat wajib berikutnya
+  useEffect(() => {
+    if (!notificationsEnabled || notificationPermission !== 'granted') return;
+
+    const timer = window.setInterval(() => {
+      const currentPrayer = detectWaktuSholatFromDate(new Date());
+      if (currentPrayer !== lastNotifiedPrayerRef.current) {
+        lastNotifiedPrayerRef.current = currentPrayer;
+        if (WAJIB_PRAYERS.includes(currentPrayer)) {
+          void sendBrowserNotification(
+            `Waktunya Sholat ${currentPrayer}`,
+            `Jangan lupa dokumentasikan foto Sholat ${currentPrayer} ke Jurnal PKL MAK Negeri Ende.`,
+            `jurnal-pkl-prayer-${currentPrayer}`
+          );
+        }
+      }
+    }, 30000);
+
+    return () => window.clearInterval(timer);
+  }, [notificationsEnabled, notificationPermission]);
+
+  const handleToggleNotifications = async () => {
+    if (!isNotificationApiSupported()) return;
+
+    if (notificationsEnabled && Notification.permission === 'granted') {
+      saveNotificationsEnabled(false);
+      setNotificationsEnabled(false);
+      return;
+    }
+
+    let perm = Notification.permission;
+    if (perm === 'default') {
+      try {
+        perm = await Notification.requestPermission();
+      } catch {
+        perm = 'denied';
+      }
+    }
+    setNotificationPermission(perm);
+
+    if (perm === 'granted') {
+      saveNotificationsEnabled(true);
+      setNotificationsEnabled(true);
+
+      const missingDays = reminders?.totalHariBelumLengkap ?? 0;
+      const body =
+        missingDays > 0 && reminders?.missingList[0]
+          ? `Saat ini ada ${missingDays} hari belum lengkap di Docs (${reminders.missingList[0].hariTanggal}: ${reminders.missingList[0].belumDiisi.join(', ')}).`
+          : 'Pengingat waktu sholat dan pengecekan foto Jurnal Docs otomatis aktif.';
+      void sendBrowserNotification(
+        'Notifikasi Jurnal PKL Aktif',
+        body,
+        'jurnal-pkl-notif-enabled'
+      );
+    }
+  };
 
   const handleSaveUrl = (newUrl: string) => {
     saveAppsScriptUrl(newUrl);
@@ -138,6 +300,8 @@ export default function App() {
     );
   }
 
+  const missingDaysCount = reminders?.totalHariBelumLengkap ?? 0;
+
   return (
     <div className="min-h-dvh pb-24">
       {/* Compact Native Sticky Top App Bar */}
@@ -193,6 +357,20 @@ export default function App() {
         {/* Papan Waktu Sholat & Jam Digital Live */}
         <PrayerClockBoard defaultExpanded={activeTab === 'sholat'} />
 
+        {/* Pengingat & Sinkronisasi Google Docs (GET) */}
+        <ReminderPanel
+          reminders={reminders}
+          isLoading={isLoadingReminders}
+          error={remindersError}
+          notificationsEnabled={notificationsEnabled}
+          notificationPermission={notificationPermission}
+          onRefresh={() => void fetchReminders({ notifyIfMissing: true })}
+          onToggleNotifications={() => void handleToggleNotifications()}
+          onGoToSholat={() => setActiveTab('sholat')}
+          onGoToCamera={() => setActiveTab('kamera')}
+          defaultExpanded={activeTab === 'sholat'}
+        />
+
         {activeTab === 'kamera' && (
           <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
             <LiveCameraPanel
@@ -207,6 +385,9 @@ export default function App() {
             scriptUrl={scriptUrl}
             onOpenSettings={() => setIsSettingsOpen(true)}
             onSuccessSubmit={handleSuccessSubmit}
+            onUploadBatchComplete={() =>
+              void fetchReminders({ notifyIfMissing: false })
+            }
             incomingFiles={queuedCameraFiles}
             onConsumeIncomingFiles={() => setQueuedCameraFiles([])}
           />
@@ -365,7 +546,14 @@ export default function App() {
                 className="absolute top-0 h-0.5 w-10 rounded-full bg-emerald-700"
               />
             )}
-            <CheckSquare className="h-5 w-5" aria-hidden="true" />
+            <div className="relative">
+              <CheckSquare className="h-5 w-5" aria-hidden="true" />
+              {missingDaysCount > 0 && (
+                <span className="absolute -right-2.5 -top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-amber-600 px-1 font-mono text-[10px] font-bold tabular-nums text-white">
+                  {missingDaysCount > 9 ? '9+' : missingDaysCount}
+                </span>
+              )}
+            </div>
             <span className="text-[11px] font-semibold tracking-tight whitespace-nowrap">
               Sholat
             </span>

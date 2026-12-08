@@ -1,15 +1,19 @@
 import type {
   JournalHistoryEntry,
   JournalSubmissionPayload,
+  MissingPrayerDay,
+  RemindersResponse,
 } from '../types/journal';
 
 const STORAGE_KEYS = {
-  APPS_SCRIPT_URL: 'jurnal_pkl_makn_ende_apps_script_url_v3',
+  APPS_SCRIPT_URL: 'jurnal_pkl_makn_ende_apps_script_url_v4',
   HISTORY: 'jurnal_pkl_makn_ende_history',
+  REMINDERS_CACHE: 'jurnal_pkl_makn_ende_reminders_cache',
+  NOTIF_ENABLED: 'jurnal_pkl_makn_ende_notif_enabled',
 } as const;
 
 const DEFAULT_APPS_SCRIPT_URL =
-  'https://script.google.com/macros/s/AKfycbwpcT5rQh6Hw8se2Oqv7InoTyTbPFKght7lgTn9FaErLRW_WmV4hC8LKXLm-6iNmxyK2g/exec';
+  'https://script.google.com/macros/s/AKfycbyg9aLA6632fqA8y0Kr7rDFcoxQtJVz48mO9IF7WUboszwjVG6zNLj4ja4U4Dlxim1r/exec';
 
 const MAX_HISTORY_ITEMS = 25;
 
@@ -192,6 +196,186 @@ export async function submitJournalToAppsScript(
       ok: true,
       message: 'Jurnal berhasil dikirim ke Google Apps Script.',
     };
+  }
+}
+
+export function loadCachedReminders(): RemindersResponse | null {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEYS.REMINDERS_CACHE);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<RemindersResponse>;
+    if (!Array.isArray(parsed.missingList)) return null;
+    return {
+      status: parsed.status || 'success',
+      checkedAt: parsed.checkedAt || new Date().toISOString(),
+      totalHariBelumLengkap:
+        typeof parsed.totalHariBelumLengkap === 'number'
+          ? parsed.totalHariBelumLengkap
+          : parsed.missingList.length,
+      missingList: parsed.missingList,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function saveCachedReminders(data: RemindersResponse): void {
+  try {
+    window.localStorage.setItem(
+      STORAGE_KEYS.REMINDERS_CACHE,
+      JSON.stringify(data)
+    );
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+/**
+ * Sinkronisasi daftar waktu sholat & tanggal yang belum diisi fotonya di Google Docs
+ * melalui endpoint GET Google Apps Script.
+ */
+export async function fetchRemindersFromAppsScript(
+  scriptUrl: string
+): Promise<RemindersResponse> {
+  if (!isValidAppsScriptUrl(scriptUrl)) {
+    throw new Error(
+      'URL Web App Google Apps Script belum valid. Silakan periksa di pengaturan.'
+    );
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(scriptUrl.trim(), {
+      method: 'GET',
+      redirect: 'follow',
+    });
+  } catch {
+    throw new Error(
+      'Gagal memeriksa Google Docs. Periksa koneksi internet dan pastikan Web App dapat diakses publik (Anyone).'
+    );
+  }
+
+  if (!response.ok) {
+    throw new Error(
+      `Gagal membaca data pengingat dari Apps Script (HTTP ${response.status}).`
+    );
+  }
+
+  const rawText = await response.text();
+  if (!rawText) {
+    throw new Error('Respons dari Google Apps Script kosong.');
+  }
+
+  if (
+    rawText.includes('accounts.google.com') ||
+    rawText.includes('Sign in - Google Accounts')
+  ) {
+    throw new Error(
+      'Web App memerlukan login Google. Pastikan deploy Apps Script diatur ke "Who has access: Anyone".'
+    );
+  }
+
+  let parsed: Record<string, unknown>;
+  try {
+    parsed = JSON.parse(rawText) as Record<string, unknown>;
+  } catch {
+    throw new Error(
+      'Format respons GET dari Google Apps Script bukan JSON yang valid.'
+    );
+  }
+
+  if (parsed.status === 'error') {
+    throw new Error(
+      typeof parsed.message === 'string'
+        ? parsed.message
+        : 'Google Apps Script melaporkan error saat memeriksa Docs.'
+    );
+  }
+
+  const rawList = Array.isArray(parsed.missingList) ? parsed.missingList : [];
+  const missingList: MissingPrayerDay[] = rawList
+    .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
+    .map((item, idx) => ({
+      no: String(item.no ?? idx + 1),
+      hariTanggal: String(item.hariTanggal ?? '-'),
+      belumDiisi: Array.isArray(item.belumDiisi)
+        ? item.belumDiisi.map((s) => String(s))
+        : [],
+    }));
+
+  const normalized: RemindersResponse = {
+    status: String(parsed.status ?? 'success'),
+    checkedAt:
+      typeof parsed.checkedAt === 'string'
+        ? parsed.checkedAt
+        : new Date().toISOString(),
+    totalHariBelumLengkap:
+      typeof parsed.totalHariBelumLengkap === 'number'
+        ? parsed.totalHariBelumLengkap
+        : missingList.length,
+    missingList,
+  };
+
+  saveCachedReminders(normalized);
+  return normalized;
+}
+
+export function loadNotificationsEnabled(): boolean {
+  try {
+    return window.localStorage.getItem(STORAGE_KEYS.NOTIF_ENABLED) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function saveNotificationsEnabled(enabled: boolean): void {
+  try {
+    window.localStorage.setItem(
+      STORAGE_KEYS.NOTIF_ENABLED,
+      enabled ? '1' : '0'
+    );
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function isNotificationApiSupported(): boolean {
+  return typeof window !== 'undefined' && 'Notification' in window;
+}
+
+export async function sendBrowserNotification(
+  title: string,
+  body: string,
+  tag?: string
+): Promise<boolean> {
+  if (!isNotificationApiSupported() || Notification.permission !== 'granted') {
+    return false;
+  }
+
+  const options: NotificationOptions = {
+    body,
+    icon: '/pwa-192x192.png',
+    badge: '/pwa-192x192.png',
+    tag,
+  };
+
+  try {
+    if ('serviceWorker' in navigator) {
+      const reg = await navigator.serviceWorker.ready;
+      if (reg && typeof reg.showNotification === 'function') {
+        await reg.showNotification(title, options);
+        return true;
+      }
+    }
+  } catch {
+    // Lanjut ke fallback Notification constructor
+  }
+
+  try {
+    new Notification(title, options);
+    return true;
+  } catch {
+    return false;
   }
 }
 
