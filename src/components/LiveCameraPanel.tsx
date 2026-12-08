@@ -13,6 +13,8 @@ import {
   Send,
   SwitchCamera,
   Trash2,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react';
 import {
   detectWaktuSholatFromDate,
@@ -56,6 +58,25 @@ interface LiveCameraPanelProps {
 
 type CameraStatus = 'starting' | 'active' | 'error';
 
+interface ZoomCapabilityState {
+  supportedHardware: boolean;
+  min: number;
+  max: number;
+  step: number;
+}
+
+interface ExtendedTrackCapabilities extends MediaTrackCapabilities {
+  zoom?: {
+    min: number;
+    max: number;
+    step?: number;
+  };
+}
+
+interface ExtendedTrackSettings extends MediaTrackSettings {
+  zoom?: number;
+}
+
 function loadSavedReportText(): string {
   try {
     const saved = window.localStorage.getItem(REPORT_STORAGE_KEY);
@@ -74,6 +95,42 @@ function saveReportText(text: string): void {
   }
 }
 
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
+function buildZoomPresets(min: number, max: number): number[] {
+  const candidates = [0.5, 1, 2, 3, 5, 10];
+  const presets: number[] = [];
+
+  if (min < 0.85) {
+    presets.push(Number(min.toFixed(1)));
+  }
+
+  for (const val of candidates) {
+    if (val >= min && val <= max) {
+      const tooClose = presets.some((p) => Math.abs(p - val) < 0.25);
+      if (!tooClose) presets.push(val);
+    }
+  }
+
+  if (presets.length === 0) {
+    presets.push(Number(min.toFixed(1)));
+  }
+
+  // Tambahkan nilai maks asli kamera HP jika belum dekat dengan preset terakhir
+  const last = presets[presets.length - 1];
+  if (max - last >= 1.5 && presets.length < 5) {
+    presets.push(Number(max.toFixed(1)));
+  }
+
+  return presets.slice(0, 5);
+}
+
+function formatZoomLabel(val: number): string {
+  return Number.isInteger(val) ? `${val}x` : `${val.toFixed(1)}x`;
+}
+
 export function LiveCameraPanel({
   mode,
   onConfirmModalShots,
@@ -86,6 +143,10 @@ export function LiveCameraPanel({
   const nativeCameraInputRef = useRef<HTMLInputElement | null>(null);
   const previewUrlsRef = useRef<Set<string>>(new Set());
   const satelliteCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const pinchStateRef = useRef<{
+    initialDistance: number;
+    initialZoom: number;
+  } | null>(null);
 
   const [facingMode, setFacingMode] = useState<'environment' | 'user'>(
     'environment'
@@ -98,6 +159,15 @@ export function LiveCameraPanel({
   const [isCapturing, setIsCapturing] = useState(false);
   const [shots, setShots] = useState<CapturedShot[]>([]);
   const [now, setNow] = useState(() => new Date());
+
+  // State Zoom Kamera (Hardware kamera HP + fallback digital)
+  const [zoomCaps, setZoomCaps] = useState<ZoomCapabilityState>({
+    supportedHardware: false,
+    min: 1,
+    max: 5,
+    step: 0.1,
+  });
+  const [zoomLevel, setZoomLevel] = useState<number>(1);
 
   // State GPS, Peta Satelit, dan Label Report
   const [location, setLocation] =
@@ -181,7 +251,6 @@ export function LiveCameraPanel({
     }
   }, []);
 
-  // Ambil lokasi GPS otomatis saat kamera dibuka
   useEffect(() => {
     void fetchLiveGps();
   }, [fetchLiveGps]);
@@ -195,6 +264,30 @@ export function LiveCameraPanel({
       videoRef.current.srcObject = null;
     }
   }, []);
+
+  const applyCameraZoom = useCallback(
+    async (targetZoom: number, capsOverride?: ZoomCapabilityState) => {
+      const activeCaps = capsOverride ?? zoomCaps;
+      const clamped = Number(
+        clamp(targetZoom, activeCaps.min, activeCaps.max).toFixed(2)
+      );
+      setZoomLevel(clamped);
+
+      if (activeCaps.supportedHardware && streamRef.current) {
+        const videoTrack = streamRef.current.getVideoTracks()[0];
+        if (videoTrack && typeof videoTrack.applyConstraints === 'function') {
+          try {
+            await videoTrack.applyConstraints({
+              advanced: [{ zoom: clamped } as MediaTrackConstraintSet],
+            });
+          } catch {
+            // Jika driver menolak nilai tertentu, abaikan tanpa memutus stream
+          }
+        }
+      }
+    },
+    [zoomCaps]
+  );
 
   const startCamera = useCallback(
     async (requestedFacing: 'environment' | 'user') => {
@@ -218,17 +311,77 @@ export function LiveCameraPanel({
               facingMode: { ideal: requestedFacing },
               width: { ideal: 1920 },
               height: { ideal: 1080 },
-            },
+              zoom: true,
+            } as MediaTrackConstraints,
             audio: false,
           });
         } catch {
-          stream = await navigator.mediaDevices.getUserMedia({
-            video: true,
-            audio: false,
-          });
+          try {
+            stream = await navigator.mediaDevices.getUserMedia({
+              video: {
+                facingMode: { ideal: requestedFacing },
+                width: { ideal: 1920 },
+                height: { ideal: 1080 },
+              },
+              audio: false,
+            });
+          } catch {
+            stream = await navigator.mediaDevices.getUserMedia({
+              video: true,
+              audio: false,
+            });
+          }
         }
 
         streamRef.current = stream;
+
+        // Deteksi kapabilitas zoom asli kamera perangkat HP
+        const videoTrack = stream.getVideoTracks()[0];
+        let detectedCaps: ZoomCapabilityState = {
+          supportedHardware: false,
+          min: 1,
+          max: 5,
+          step: 0.1,
+        };
+        let initialZoom = 1;
+
+        if (videoTrack && typeof videoTrack.getCapabilities === 'function') {
+          const rawCaps =
+            videoTrack.getCapabilities() as ExtendedTrackCapabilities;
+          if (
+            rawCaps.zoom &&
+            typeof rawCaps.zoom.min === 'number' &&
+            typeof rawCaps.zoom.max === 'number' &&
+            rawCaps.zoom.max > rawCaps.zoom.min
+          ) {
+            detectedCaps = {
+              supportedHardware: true,
+              min: rawCaps.zoom.min,
+              max: rawCaps.zoom.max,
+              step:
+                rawCaps.zoom.step && rawCaps.zoom.step > 0
+                  ? rawCaps.zoom.step
+                  : 0.1,
+            };
+
+            const settings =
+              typeof videoTrack.getSettings === 'function'
+                ? (videoTrack.getSettings() as ExtendedTrackSettings)
+                : {};
+            if (typeof settings.zoom === 'number') {
+              initialZoom = clamp(
+                settings.zoom,
+                detectedCaps.min,
+                detectedCaps.max
+              );
+            } else {
+              initialZoom = clamp(1, detectedCaps.min, detectedCaps.max);
+            }
+          }
+        }
+
+        setZoomCaps(detectedCaps);
+        setZoomLevel(Number(initialZoom.toFixed(2)));
 
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
@@ -278,6 +431,37 @@ export function LiveCameraPanel({
     };
   }, [facingMode, startCamera, stopStream]);
 
+  // Gestur Pinch-to-Zoom 2 jari di layar kamera
+  const handleTouchStart = (event: React.TouchEvent<HTMLDivElement>) => {
+    if (event.touches.length === 2 && cameraStatus === 'active') {
+      const dx = event.touches[0].clientX - event.touches[1].clientX;
+      const dy = event.touches[0].clientY - event.touches[1].clientY;
+      pinchStateRef.current = {
+        initialDistance: Math.hypot(dx, dy) || 1,
+        initialZoom: zoomLevel,
+      };
+    }
+  };
+
+  const handleTouchMove = (event: React.TouchEvent<HTMLDivElement>) => {
+    if (
+      event.touches.length === 2 &&
+      pinchStateRef.current &&
+      cameraStatus === 'active'
+    ) {
+      const dx = event.touches[0].clientX - event.touches[1].clientX;
+      const dy = event.touches[0].clientY - event.touches[1].clientY;
+      const currentDistance = Math.hypot(dx, dy);
+      const ratio = currentDistance / pinchStateRef.current.initialDistance;
+      const nextZoom = pinchStateRef.current.initialZoom * ratio;
+      void applyCameraZoom(nextZoom);
+    }
+  };
+
+  const handleTouchEnd = () => {
+    pinchStateRef.current = null;
+  };
+
   const handleSwitchCamera = () => {
     setFacingMode((prev) => (prev === 'environment' ? 'user' : 'environment'));
   };
@@ -325,7 +509,17 @@ export function LiveCameraPanel({
         ctx.translate(width, 0);
         ctx.scale(-1, 1);
       }
-      ctx.drawImage(video, 0, 0, width, height);
+
+      // Jika zoom menggunakan fallback digital, potong area tengah sesuai rasio zoom
+      if (!zoomCaps.supportedHardware && zoomLevel > 1) {
+        const cropW = width / zoomLevel;
+        const cropH = height / zoomLevel;
+        const cropX = (width - cropW) / 2;
+        const cropY = (height - cropH) / 2;
+        ctx.drawImage(video, cropX, cropY, cropW, cropH, 0, 0, width, height);
+      } else {
+        ctx.drawImage(video, 0, 0, width, height);
+      }
       ctx.restore();
 
       const capturedAt = new Date();
@@ -365,10 +559,6 @@ export function LiveCameraPanel({
     }
   };
 
-  /**
-   * Jika user menggunakan tombol Kamera Bawaan HP, tetap tempelkan stamp GPS MAP CAMERA
-   * apabila opsi stamp aktif.
-   */
   const handleNativeCameraFallback = async (
     event: React.ChangeEvent<HTMLInputElement>
   ) => {
@@ -401,7 +591,10 @@ export function LiveCameraPanel({
       });
 
       const maxDim = 1800;
-      const scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
+      const scale = Math.min(
+        1,
+        maxDim / Math.max(img.naturalWidth, img.naturalHeight)
+      );
       const width = Math.round(img.naturalWidth * scale);
       const height = Math.round(img.naturalHeight * scale);
 
@@ -499,9 +692,17 @@ export function LiveCameraPanel({
 
   const liveDateLine = formatGpsDateLine(now);
   const liveDayTimeLine = formatGpsDayTimeLine(now);
+  const zoomPresets = buildZoomPresets(zoomCaps.min, zoomCaps.max);
+
+  // Transform video preview (mirror jika kamera depan + scale jika zoom digital)
+  const digitalScale = !zoomCaps.supportedHardware ? zoomLevel : 1;
+  const videoTransform =
+    facingMode === 'user'
+      ? `scaleX(-1) scale(${digitalScale})`
+      : `scale(${digitalScale})`;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3.5">
       <canvas ref={canvasRef} className="hidden" />
       <input
         ref={nativeCameraInputRef}
@@ -513,16 +714,22 @@ export function LiveCameraPanel({
         aria-label="Kamera bawaan perangkat"
       />
 
-      {/* Viewfinder Kamera dengan Live Preview GPS MAP CAMERA */}
-      <div className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl border border-slate-200 bg-slate-950">
+      {/* Viewfinder Kamera dengan Pinch-to-Zoom & Live Preview GPS MAP CAMERA */}
+      <div
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
+        className="relative aspect-[3/4] w-full touch-none overflow-hidden rounded-2xl border border-slate-200 bg-slate-950"
+      >
         <video
           ref={videoRef}
           autoPlay
           playsInline
           muted
-          className={`h-full w-full object-cover ${
-            facingMode === 'user' ? '-scale-x-100' : ''
-          } ${cameraStatus === 'active' ? 'opacity-100' : 'opacity-0'}`}
+          style={{ transform: videoTransform }}
+          className={`h-full w-full object-cover transition-transform duration-100 ${
+            cameraStatus === 'active' ? 'opacity-100' : 'opacity-0'
+          }`}
         />
 
         {/* Grid bantu komposisi 3x3 */}
@@ -543,6 +750,15 @@ export function LiveCameraPanel({
           </div>
         )}
 
+        {/* Indikator Zoom Aktif di sudut kiri atas viewfinder */}
+        {cameraStatus === 'active' && (
+          <div className="pointer-events-none absolute left-3 top-3 flex items-center gap-2">
+            <span className="rounded-lg bg-slate-950/60 px-2.5 py-1 font-mono text-xs font-semibold tabular-nums text-white backdrop-blur-[2px]">
+              {formatZoomLabel(zoomLevel)}
+            </span>
+          </div>
+        )}
+
         {/* Efek kilat shutter singkat */}
         <div
           aria-hidden="true"
@@ -551,7 +767,7 @@ export function LiveCameraPanel({
           }`}
         />
 
-        {/* LIVE PREVIEW STAMP GPS MAP CAMERA (Persis sesuai referensi foto) */}
+        {/* LIVE PREVIEW STAMP GPS MAP CAMERA */}
         {cameraStatus === 'active' && stampEnabled && (
           <div className="pointer-events-none absolute inset-x-2 bottom-2.5 space-y-1.5 sm:inset-x-3 sm:bottom-3">
             {/* Badge Kanan Atas: GPS MAP CAMERA */}
@@ -587,7 +803,6 @@ export function LiveCameraPanel({
 
             {/* Baris Bawah: Peta Satelit Kiri + Kartu Info Kanan */}
             <div className="grid grid-cols-[29%_1fr] items-stretch gap-1.5 sm:gap-2">
-              {/* Kotak Peta Satelit + Pin Merah + Lat/Long */}
               <div className="relative flex flex-col justify-between overflow-hidden rounded-lg bg-[#384a39]">
                 {satellitePreviewUrl ? (
                   <img
@@ -602,7 +817,6 @@ export function LiveCameraPanel({
                   />
                 )}
 
-                {/* Pin Merah di Tengah Peta */}
                 <div className="relative flex flex-1 items-center justify-center py-3">
                   <svg
                     viewBox="0 0 36 48"
@@ -625,14 +839,12 @@ export function LiveCameraPanel({
                   </svg>
                 </div>
 
-                {/* Strip Gelap Lat / Long */}
                 <div className="relative bg-black/78 px-1.5 py-1 text-[9px] font-medium leading-tight tabular-nums text-white sm:px-2 sm:text-[10px]">
                   <p className="truncate">{formatLatLine(location.lat)}</p>
                   <p className="truncate">{formatLongLine(location.lng)}</p>
                 </div>
               </div>
 
-              {/* Kartu Info Gelap Kanan */}
               <div className="flex flex-col justify-between rounded-lg bg-[#0c0f14]/75 px-2.5 py-2 text-white backdrop-blur-[2px] sm:px-3 sm:py-2.5">
                 <div>
                   <p className="text-xs font-semibold leading-tight tabular-nums sm:text-sm">
@@ -707,7 +919,76 @@ export function LiveCameraPanel({
         )}
       </div>
 
-      {/* Bar Kontrol Kamera */}
+      {/* Kontrol Zoom Kamera (Mengikuti rentang zoom kamera HP + cubit layar) */}
+      {cameraStatus === 'active' && (
+        <div className="space-y-2.5 rounded-xl bg-slate-50 px-3.5 py-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 overflow-x-auto">
+              {zoomPresets.map((preset) => {
+                const isSelected = Math.abs(zoomLevel - preset) < 0.12;
+                return (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => void applyCameraZoom(preset)}
+                    className={`min-h-[34px] min-w-[42px] rounded-lg px-2 font-mono text-xs font-semibold tabular-nums transition-colors cursor-pointer whitespace-nowrap ${
+                      isSelected
+                        ? 'bg-emerald-700 text-white'
+                        : 'bg-white text-slate-700 border border-slate-200 hover:border-slate-300'
+                    }`}
+                  >
+                    {formatZoomLabel(preset)}
+                  </button>
+                );
+              })}
+            </div>
+            <span className="shrink-0 text-[11px] font-medium text-slate-500 whitespace-nowrap">
+              {zoomCaps.supportedHardware
+                ? `Lensa ${formatZoomLabel(zoomCaps.min)}–${formatZoomLabel(
+                    zoomCaps.max
+                  )}`
+                : `Digital ${formatZoomLabel(zoomCaps.min)}–${formatZoomLabel(
+                    zoomCaps.max
+                  )}`}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() =>
+                void applyCameraZoom(zoomLevel - Math.max(0.2, zoomCaps.step * 2))
+              }
+              aria-label="Perkecil zoom"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-200/70 cursor-pointer"
+            >
+              <ZoomOut className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <input
+              type="range"
+              aria-label="Pengatur zoom kamera"
+              min={zoomCaps.min}
+              max={zoomCaps.max}
+              step={zoomCaps.step}
+              value={zoomLevel}
+              onChange={(e) => void applyCameraZoom(Number(e.target.value))}
+              className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-slate-200 accent-emerald-700"
+            />
+            <button
+              type="button"
+              onClick={() =>
+                void applyCameraZoom(zoomLevel + Math.max(0.2, zoomCaps.step * 2))
+              }
+              aria-label="Perbesar zoom"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-200/70 cursor-pointer"
+            >
+              <ZoomIn className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Bar Kontrol Shutter & Mode */}
       <div className="flex items-center justify-between gap-2 px-1">
         <button
           type="button"
@@ -787,7 +1068,10 @@ export function LiveCameraPanel({
               className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 hover:text-emerald-700 disabled:opacity-50 cursor-pointer whitespace-nowrap"
             >
               {isLocating ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                <Loader2
+                  className="h-3.5 w-3.5 animate-spin"
+                  aria-hidden="true"
+                />
               ) : (
                 <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
               )}
@@ -995,7 +1279,6 @@ export function LiveCameraPanel({
             ))}
           </div>
 
-          {/* Aksi Setelah Memotret */}
           {mode === 'modal' ? (
             <div className="flex items-center justify-end gap-2.5 pt-1">
               <button
@@ -1040,7 +1323,7 @@ export function LiveCameraPanel({
       {/* Opsi Kamera Bawaan HP di bagian bawah saat kamera aktif */}
       {cameraStatus === 'active' && (
         <div className="flex items-center justify-between border-t border-slate-200 pt-3 text-xs text-slate-500">
-          <span>Format GPS MAP CAMERA otomatis tertempel</span>
+          <span>Cubit layar untuk zoom · Cap GPS otomatis</span>
           <button
             type="button"
             onClick={() => nativeCameraInputRef.current?.click()}

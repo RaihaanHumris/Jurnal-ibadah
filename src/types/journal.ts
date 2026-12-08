@@ -1,4 +1,4 @@
-export type JournalTab = 'kamera' | 'sholat' | 'keagamaan';
+export type JournalTab = 'kamera' | 'sholat' | 'keagamaan' | 'riwayat';
 
 export type WaktuSholat =
   | 'Tahajjud'
