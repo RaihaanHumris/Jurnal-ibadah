@@ -102,3 +102,11 @@ export interface RemindersResponse {
   totalHariBelumLengkap: number;
   missingList: MissingPrayerDay[];
 }
+
+export interface CameraTimeOverride {
+  date: Date;
+  hariTanggal: string;
+  tanggalISO: string;
+  jam: string;
+  waktuSholat: WaktuSholat;
+}

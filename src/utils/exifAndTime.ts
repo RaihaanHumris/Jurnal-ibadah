@@ -189,3 +189,125 @@ export async function extractPhotoTimestamp(file: File): Promise<DetectedPhotoTi
     sourceLabel: getSourceLabel(source),
   };
 }
+
+const MONTH_NAME_MAP: Record<string, number> = {
+  januari: 0,
+  jan: 0,
+  january: 0,
+  februari: 1,
+  feb: 1,
+  february: 1,
+  maret: 2,
+  mar: 2,
+  march: 2,
+  april: 3,
+  apr: 3,
+  mei: 4,
+  may: 4,
+  juni: 5,
+  jun: 5,
+  june: 5,
+  juli: 6,
+  jul: 6,
+  july: 6,
+  agustus: 7,
+  agu: 7,
+  ags: 7,
+  aug: 7,
+  august: 7,
+  september: 8,
+  sep: 8,
+  sept: 8,
+  oktober: 9,
+  okt: 9,
+  oct: 9,
+  october: 9,
+  november: 10,
+  nov: 10,
+  desember: 11,
+  des: 11,
+  dec: 11,
+  december: 11,
+};
+
+export function normalizeWaktuSholat(label: string): WaktuSholat {
+  const lower = label.trim().toLowerCase();
+  if (lower.includes('tahaj')) return 'Tahajjud';
+  if (lower.includes('subuh') || lower.includes('shubuh')) return 'Subuh';
+  if (lower.includes('dhuha') || lower.includes('duha')) return 'Dhuha';
+  if (lower.includes('dzuhur') || lower.includes('zuhur') || lower.includes('dhuhur')) return 'Dzuhur';
+  if (lower.includes('ashar') || lower.includes('asar')) return 'Ashar';
+  if (lower.includes('maghrib') || lower.includes('magrib')) return 'Maghrib';
+  return 'Isya';
+}
+
+export function getDefaultJamForWaktuSholat(waktu: WaktuSholat): string {
+  switch (waktu) {
+    case 'Tahajjud':
+      return '03:15';
+    case 'Subuh':
+      return '04:45';
+    case 'Dhuha':
+      return '08:30';
+    case 'Dzuhur':
+      return '12:20';
+    case 'Ashar':
+      return '15:30';
+    case 'Maghrib':
+      return '18:10';
+    case 'Isya':
+      return '19:30';
+  }
+}
+
+/**
+ * Mengubah teks tanggal Indonesia dari Google Docs (contoh: "Selasa, 1 Desember 2026")
+ * beserta kategori sholat (contoh: "Ashar") menjadi objek tanggal/jam siap pakai di kamera.
+ */
+export function buildCameraTimeOverride(
+  hariTanggalRaw: string,
+  waktuSholatRaw: string,
+  customJam?: string
+): {
+  date: Date;
+  hariTanggal: string;
+  tanggalISO: string;
+  jam: string;
+  waktuSholat: WaktuSholat;
+} {
+  const waktuSholat = normalizeWaktuSholat(waktuSholatRaw);
+  const jam = customJam || getDefaultJamForWaktuSholat(waktuSholat);
+  const [hhStr, mmStr] = jam.split(':');
+  const hours = Number(hhStr) || 12;
+  const minutes = Number(mmStr) || 0;
+
+  let year = new Date().getFullYear();
+  let month = new Date().getMonth();
+  let day = new Date().getDate();
+
+  const match = hariTanggalRaw.match(/(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})/);
+  if (match) {
+    const parsedDay = Number(match[1]);
+    const parsedMonth = MONTH_NAME_MAP[match[2].toLowerCase()];
+    const parsedYear = Number(match[3]);
+    if (
+      !Number.isNaN(parsedDay) &&
+      typeof parsedMonth === 'number' &&
+      !Number.isNaN(parsedYear)
+    ) {
+      day = parsedDay;
+      month = parsedMonth;
+      year = parsedYear;
+    }
+  }
+
+  const date = new Date(year, month, day, hours, minutes, 0);
+
+  return {
+    date,
+    hariTanggal: formatHariTanggalID(date),
+    tanggalISO: formatTanggalISO(date),
+    jam: formatJam(date),
+    waktuSholat,
+  };
+}

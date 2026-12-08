@@ -9,9 +9,9 @@ import {
   ChevronDown,
   ChevronUp,
   RefreshCw,
-  Upload,
 } from 'lucide-react';
-import type { RemindersResponse } from '../types/journal';
+import type { CameraTimeOverride, RemindersResponse } from '../types/journal';
+import { normalizeWaktuSholat } from '../utils/exifAndTime';
 
 interface ReminderPanelProps {
   reminders: RemindersResponse | null;
@@ -19,10 +19,11 @@ interface ReminderPanelProps {
   error: string | null;
   notificationsEnabled: boolean;
   notificationPermission: NotificationPermission | 'unsupported';
+  activeTimeOverride: CameraTimeOverride | null;
   onRefresh: () => void;
   onToggleNotifications: () => void;
-  onGoToSholat: () => void;
-  onGoToCamera: () => void;
+  onSelectMissingSlot: (hariTanggal: string, waktuSholat: string) => void;
+  onResetTimeOverride: () => void;
   defaultExpanded?: boolean;
 }
 
@@ -41,10 +42,11 @@ export function ReminderPanel({
   error,
   notificationsEnabled,
   notificationPermission,
+  activeTimeOverride,
   onRefresh,
   onToggleNotifications,
-  onGoToSholat,
-  onGoToCamera,
+  onSelectMissingSlot,
+  onResetTimeOverride,
   defaultExpanded = false,
 }: ReminderPanelProps) {
   const [expanded, setExpanded] = useState(defaultExpanded);
@@ -57,6 +59,15 @@ export function ReminderPanel({
   );
   const hasMissing = totalDays > 0 && missingList.length > 0;
   const isAllComplete = Boolean(reminders) && totalDays === 0;
+
+  const isSlotActive = (hariTanggal: string, sholat: string): boolean => {
+    if (!activeTimeOverride) return false;
+    return (
+      activeTimeOverride.hariTanggal.toLowerCase() ===
+        hariTanggal.trim().toLowerCase() &&
+      activeTimeOverride.waktuSholat === normalizeWaktuSholat(sholat)
+    );
+  };
 
   return (
     <section
@@ -154,7 +165,9 @@ export function ReminderPanel({
               onClick={() => setExpanded((prev) => !prev)}
               aria-expanded={expanded}
               aria-label={
-                expanded ? 'Sembunyikan daftar belum diisi' : 'Lihat daftar belum diisi'
+                expanded
+                  ? 'Sembunyikan daftar belum diisi'
+                  : 'Lihat daftar belum diisi'
               }
               className="flex h-[38px] w-[38px] items-center justify-center rounded-xl border border-slate-200 bg-slate-50/70 text-slate-700 transition-colors hover:bg-slate-100 cursor-pointer"
             >
@@ -168,77 +181,120 @@ export function ReminderPanel({
         </div>
       </div>
 
-      {/* Ringkasan Cepat Saat Dilipat (hanya tampil jika ada yang belum diisi & sedang tertutup) */}
+      {/* Ringkasan Cepat Saat Dilipat — tombol sholat langsung bisa diklik */}
       {hasMissing && !expanded && (
-        <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-xs">
-          <p className="truncate text-slate-600">
-            Terdekat:{' '}
-            <span className="font-semibold text-slate-900">
+        <div className="mt-2.5 space-y-2 border-t border-slate-100 pt-2.5">
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <p className="truncate font-semibold text-slate-900">
               {missingList[0].hariTanggal}
-            </span>{' '}
-            <span className="font-semibold text-amber-800">
-              ({missingList[0].belumDiisi.join(', ')})
-            </span>
-          </p>
-          <button
-            type="button"
-            onClick={() => setExpanded(true)}
-            className="shrink-0 font-semibold text-emerald-700 hover:text-emerald-800 cursor-pointer whitespace-nowrap"
-          >
-            Lihat Semua
-          </button>
+            </p>
+            <button
+              type="button"
+              onClick={() => setExpanded(true)}
+              className="shrink-0 font-semibold text-emerald-700 hover:text-emerald-800 cursor-pointer whitespace-nowrap"
+            >
+              Lihat Semua ({missingList.length})
+            </button>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {missingList[0].belumDiisi.map((sholat) => {
+              const active = isSlotActive(missingList[0].hariTanggal, sholat);
+              return (
+                <button
+                  key={`${missingList[0].no}-${sholat}`}
+                  type="button"
+                  onClick={() =>
+                    onSelectMissingSlot(missingList[0].hariTanggal, sholat)
+                  }
+                  className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                    active
+                      ? 'border-emerald-700 bg-emerald-700 text-white'
+                      : 'border-slate-200 bg-slate-50 text-slate-800 hover:border-emerald-700/40 hover:bg-emerald-50 hover:text-emerald-800'
+                  }`}
+                >
+                  <Camera className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>Foto {sholat}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       )}
 
-      {/* Daftar Detail Tanggal & Waktu Sholat yang Belum Diisi */}
+      {/* Daftar Detail Tanggal & Tombol Waktu Sholat (Klik -> langsung set waktu kamera) */}
       {hasMissing && expanded && (
-        <div className="mt-3 border-t border-slate-200 pt-2">
+        <div className="mt-3 border-t border-slate-200 pt-2.5">
+          <p className="mb-2 text-[11px] text-slate-500">
+            Ketuk waktu sholat untuk langsung mengatur tanggal &amp; jam kamera
+            sesuai kolom yang belum diisi:
+          </p>
           <ul className="divide-y divide-slate-200">
             {missingList.map((item) => (
               <li
                 key={`${item.no}-${item.hariTanggal}`}
-                className="flex items-center justify-between gap-3 py-2.5 first:pt-1 last:pb-1"
+                className="space-y-2 py-2.5 first:pt-1 last:pb-1"
               >
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-baseline gap-2">
-                    <span className="font-mono text-[11px] font-medium tabular-nums text-slate-400">
-                      #{item.no}
-                    </span>
-                    <p className="truncate text-xs font-semibold text-slate-900 sm:text-sm">
-                      {item.hariTanggal}
-                    </p>
-                  </div>
-                  <p className="mt-0.5 text-xs text-slate-500">
-                    Belum diisi:{' '}
-                    <span className="font-semibold text-amber-800">
-                      {item.belumDiisi.join(' · ')}
-                    </span>
+                <div className="flex items-baseline gap-2">
+                  <span className="font-mono text-[11px] font-medium tabular-nums text-slate-400">
+                    #{item.no}
+                  </span>
+                  <p className="truncate text-xs font-semibold text-slate-900 sm:text-sm">
+                    {item.hariTanggal}
                   </p>
                 </div>
 
-                <div className="flex shrink-0 items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={onGoToCamera}
-                    title="Ambil foto dengan kamera"
-                    className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 hover:text-emerald-700 cursor-pointer whitespace-nowrap"
-                  >
-                    <Camera className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span className="hidden sm:inline">Foto</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={onGoToSholat}
-                    title="Unggah foto ke Jurnal Sholat"
-                    className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-emerald-700 px-2.5 text-xs font-semibold text-white transition-colors hover:bg-emerald-800 cursor-pointer whitespace-nowrap"
-                  >
-                    <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Isi</span>
-                  </button>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {item.belumDiisi.map((sholat) => {
+                    const active = isSlotActive(item.hariTanggal, sholat);
+                    return (
+                      <button
+                        key={`${item.no}-${sholat}`}
+                        type="button"
+                        onClick={() =>
+                          onSelectMissingSlot(item.hariTanggal, sholat)
+                        }
+                        className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/30 cursor-pointer whitespace-nowrap ${
+                          active
+                            ? 'border-emerald-700 bg-emerald-700 text-white'
+                            : 'border-slate-200 bg-slate-50 text-slate-800 hover:border-emerald-700/40 hover:bg-emerald-50 hover:text-emerald-800'
+                        }`}
+                      >
+                        <Camera
+                          className="h-3.5 w-3.5 shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span>{sholat}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               </li>
             ))}
           </ul>
+        </div>
+      )}
+
+      {/* Indikator jika sedang dalam mode tanggal pengingat + tombol Refresh balik ke waktu nyata */}
+      {activeTimeOverride && (
+        <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs">
+          <div className="min-w-0">
+            <p className="truncate font-semibold text-emerald-950">
+              Kamera disetel: {activeTimeOverride.hariTanggal} ·{' '}
+              <span className="font-mono tabular-nums">
+                {activeTimeOverride.jam}
+              </span>{' '}
+              ({activeTimeOverride.waktuSholat})
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onResetTimeOverride}
+            title="Kembalikan waktu kamera ke waktu sekarang"
+            className="inline-flex min-h-[32px] shrink-0 items-center gap-1 rounded-lg border border-emerald-300 bg-white px-2.5 text-xs font-semibold text-emerald-800 transition-colors hover:bg-emerald-50 cursor-pointer whitespace-nowrap"
+          >
+            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Waktu Sekarang</span>
+          </button>
         </div>
       )}
 
@@ -247,28 +303,40 @@ export function ReminderPanel({
         <div className="flex min-w-0 items-center gap-1.5 text-xs text-slate-500">
           {notificationsEnabled && notificationPermission === 'granted' ? (
             <>
-              <Bell className="h-3.5 w-3.5 shrink-0 text-emerald-700" aria-hidden="true" />
-              <span className="truncate text-emerald-800 font-medium">
+              <Bell
+                className="h-3.5 w-3.5 shrink-0 text-emerald-700"
+                aria-hidden="true"
+              />
+              <span className="truncate font-medium text-emerald-800">
                 Notifikasi sholat &amp; pengingat Docs aktif
               </span>
             </>
           ) : notificationPermission === 'denied' ? (
             <>
-              <BellOff className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
+              <BellOff
+                className="h-3.5 w-3.5 shrink-0 text-slate-400"
+                aria-hidden="true"
+              />
               <span className="truncate">
                 Notifikasi diblokir — izinkan di pengaturan browser
               </span>
             </>
           ) : notificationPermission === 'unsupported' ? (
             <>
-              <BellOff className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
+              <BellOff
+                className="h-3.5 w-3.5 shrink-0 text-slate-400"
+                aria-hidden="true"
+              />
               <span className="truncate">
                 Browser ini belum mendukung notifikasi push lokal
               </span>
             </>
           ) : (
             <>
-              <Bell className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
+              <Bell
+                className="h-3.5 w-3.5 shrink-0 text-slate-400"
+                aria-hidden="true"
+              />
               <span className="truncate">
                 Aktifkan notifikasi otomatis waktu sholat &amp; foto kosong
               </span>

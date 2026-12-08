@@ -20,12 +20,16 @@ import { ReminderPanel } from './components/ReminderPanel';
 import { SholatJournalForm } from './components/SholatJournalForm';
 import { SubmissionHistory } from './components/SubmissionHistory';
 import type {
+  CameraTimeOverride,
   JournalHistoryEntry,
   JournalTab,
   RemindersResponse,
   WaktuSholat,
 } from './types/journal';
-import { detectWaktuSholatFromDate } from './utils/exifAndTime';
+import {
+  buildCameraTimeOverride,
+  detectWaktuSholatFromDate,
+} from './utils/exifAndTime';
 import {
   isSessionUnlocked,
   loadFaceAuthConfig,
@@ -69,6 +73,9 @@ export default function App() {
   const [scriptUrl, setScriptUrl] = useState<string>(() => loadAppsScriptUrl());
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [queuedCameraFiles, setQueuedCameraFiles] = useState<File[]>([]);
+  const [cameraTimeOverride, setCameraTimeOverride] =
+    useState<CameraTimeOverride | null>(null);
+  const cameraSectionRef = useRef<HTMLElement | null>(null);
   const [history, setHistory] = useState<JournalHistoryEntry[]>(() =>
     loadJournalHistory()
   );
@@ -242,6 +249,25 @@ export default function App() {
     setActiveTab('sholat');
   };
 
+  const handleSelectMissingSlot = (
+    hariTanggal: string,
+    waktuSholat: string
+  ) => {
+    const override = buildCameraTimeOverride(hariTanggal, waktuSholat);
+    setCameraTimeOverride(override);
+    setActiveTab('kamera');
+    window.setTimeout(() => {
+      cameraSectionRef.current?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      });
+    }, 80);
+  };
+
+  const handleResetTimeOverride = () => {
+    setCameraTimeOverride(null);
+  };
+
   const handleUnlockApp = (updatedConfig?: FaceAuthConfig) => {
     if (updatedConfig) {
       saveFaceAuthConfig(updatedConfig);
@@ -364,17 +390,24 @@ export default function App() {
           error={remindersError}
           notificationsEnabled={notificationsEnabled}
           notificationPermission={notificationPermission}
+          activeTimeOverride={cameraTimeOverride}
           onRefresh={() => void fetchReminders({ notifyIfMissing: true })}
           onToggleNotifications={() => void handleToggleNotifications()}
-          onGoToSholat={() => setActiveTab('sholat')}
-          onGoToCamera={() => setActiveTab('kamera')}
+          onSelectMissingSlot={handleSelectMissingSlot}
+          onResetTimeOverride={handleResetTimeOverride}
           defaultExpanded={activeTab === 'sholat'}
         />
 
         {activeTab === 'kamera' && (
-          <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+          <section
+            ref={cameraSectionRef}
+            className="scroll-mt-16 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5"
+          >
             <LiveCameraPanel
               mode="standalone"
+              timeOverride={cameraTimeOverride}
+              onUpdateTimeOverride={setCameraTimeOverride}
+              onResetTimeOverride={handleResetTimeOverride}
               onSendToSholat={handleSendCameraFilesToSholat}
             />
           </section>
